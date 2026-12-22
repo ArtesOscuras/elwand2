@@ -385,6 +385,7 @@ export function AgentWorkspace({
           endpoint_path: event.endpoint_path || undefined,
           endpoint_note: event.endpoint_note || undefined,
           endpoint_footer: event.endpoint_footer || undefined,
+          file_path: event.file_path || undefined,
         });
         setItems((prev) =>
           prev.some((item) => item.kind === 'tool' && item.tool.id === toolId)
@@ -455,6 +456,7 @@ export function AgentWorkspace({
               endpoint_path: event.endpoint_path ?? current.endpoint_path,
               endpoint_note: event.endpoint_note ?? current.endpoint_note,
               endpoint_footer: event.endpoint_footer ?? current.endpoint_footer,
+              file_path: event.file_path ?? current.file_path,
             };
           }
           return {
@@ -494,6 +496,7 @@ export function AgentWorkspace({
             endpoint_path: event.endpoint_path || undefined,
             endpoint_note: event.endpoint_note || undefined,
             endpoint_footer: event.endpoint_footer || undefined,
+            file_path: event.file_path || undefined,
           };
         });
         setItems((prev) => {

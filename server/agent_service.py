@@ -120,10 +120,27 @@ def _tool_graph_fields(name, args, session_dir=None, result=None) -> dict:
             )
             fields["body_preview"] = _truncate_body_preview(body)
         return fields
+    if tool == "read" or tool == "write":
+        raw = str(args.get("filePath") or args.get("path") or "").strip()
+        if not raw:
+            return {}
+        try:
+            expanded = os.path.expanduser(raw)
+            if os.path.isabs(expanded):
+                resolved = os.path.realpath(expanded)
+            elif session_dir is not None:
+                resolved = os.path.realpath(
+                    str(Path(session_dir) / "workingdirectory" / expanded)
+                )
+            else:
+                resolved = os.path.abspath(expanded)
+        except Exception:
+            resolved = raw
+        return {"file_path": resolved}
     if tool == "bash":
         return {"command": str(args.get("command") or "")}
     if tool == "progress_append":
-        return {"progress_text": str(args.get("text") or "")}
+        return {"progress_text": "Updating progress.md file..."}
     if tool == "browser":
         raw_url = str(args.get("url") or "").strip()
         if raw_url and not raw_url.startswith(("http://", "https://", "file://")):

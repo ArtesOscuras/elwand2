@@ -46,6 +46,7 @@ export interface AgentGraphEvent {
   endpoint_path?: string;
   endpoint_note?: string;
   endpoint_footer?: string;
+  file_path?: string;
 }
 
 const SOCIAL_ACTIVITY_KINDS = new Set<Entity['kind']>([
@@ -1002,38 +1003,25 @@ export function AgentActivityPanel({
                 ) : null}
               </div>
             ) : graphEvent.name === 'bash' ? (
-              <div
-                className={`agent-graph-event__bash${
-                  bashProxyRequests.length ? ' has-proxy' : ''
-                }`}
-              >
+              <div className="agent-graph-event__bash">
                 <div className="agent-graph-event__command">
                   <span className="agent-graph-event__prompt">$ </span>
                   {renderHighlightedCommand(graphEvent.command || '—')}
                 </div>
-                {bashProxyRequests.length ? (
-                  <div className="agent-graph-event__proxies">
-                    {bashProxyRequests.map((request, index) => (
-                      <ProxyRequestLine
-                        key={
-                          request.id ||
-                          `${request.ts ?? 't'}-${request.method}-${index}`
-                        }
-                        request={request}
-                      />
-                    ))}
-                  </div>
-                ) : null}
                 {graphEvent.exit_code !== undefined ? (
                   <div className="agent-graph-event__footer">
                     <span>exit {graphEvent.exit_code}</span>
                   </div>
                 ) : null}
               </div>
+            ) : graphEvent.name === 'read' || graphEvent.name === 'write' ? (
+              <div className="agent-graph-event__file-path">
+                {graphEvent.file_path || '—'}
+              </div>
             ) : graphEvent.name === 'progress_append' ? (
               <div className="agent-graph-event__progress">
                 <div className="agent-graph-event__progress-text">
-                  {graphEvent.progress_text || '—'}
+                  Updating progress.md file...
                 </div>
                 {graphEvent.phase !== 'running' &&
                 (graphEvent.output || '').trim() ? (
@@ -1122,6 +1110,23 @@ export function AgentActivityPanel({
             ) : (
               <div className="agent-graph-event__text">Remaining to edit</div>
             )}
+          </div>
+        ) : null}
+        {graphEvent &&
+        graphEvent.name === 'bash' &&
+        bashProxyRequests.length ? (
+          <div className="agent-graph-event__proxy-window">
+            <div className="agent-graph-event__proxies">
+              {bashProxyRequests.map((request, index) => (
+                <ProxyRequestLine
+                  key={
+                    request.id ||
+                    `${request.ts ?? 't'}-${request.method}-${index}`
+                  }
+                  request={request}
+                />
+              ))}
+            </div>
           </div>
         ) : null}
       </div>

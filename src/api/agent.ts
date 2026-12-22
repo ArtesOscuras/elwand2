@@ -48,6 +48,7 @@ export interface AgentEvent {
   endpoint_path?: string;
   endpoint_note?: string;
   endpoint_footer?: string;
+  file_path?: string;
   status?: string;
   content?: string;
   error?: string;
