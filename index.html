@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Elwand</title>
+  </head>
+  <body data-scheme="dark">
+    <script>
+      try {
+        if (localStorage.getItem('nice-elwand-scheme') === 'light') {
+          document.body.dataset.scheme = 'light';
+        }
+      } catch (_) {}
+    </script>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

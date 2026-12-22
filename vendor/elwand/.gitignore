@@ -1,0 +1,58 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+*.egg
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+*.env.local
+
+# Logs
+src/logs/
+
+# Databases
+databases/
+wfuzz/
+
+# Datos runtime (pipx / dev)
+.elwand/
+chrome_profile/
+evidence/
+credentials/credentials.dbs
+
+# External tools
+Villain/
+patator/
+opencode/
+aircrack-ng/
+
+# Large files
+src/lst/rockyou.txt
+
+# User docs
+Documentacion_de_tkinter.txt
+
+# Local research notes (big-pickle free-tier detection)
+big-pickle.md
+
+# RT2800 driver build artifacts (runtime binary lives in src/data/rt2800)
+src/data/rt2800/source/port/build/
+src/data/rt2800/source/port/rt2800d
+
+# Android build artifacts (the client lives in the Elwand-mobile repository)
+*.apk
+*.aab

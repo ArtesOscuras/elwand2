@@ -1,0 +1,117 @@
+:root {
+  color-scheme: dark;
+
+  /* Monochrome core */
+  --bg: #050506;
+  --bg-soft: #08080a;
+  --surface: #0b0b0d;
+  --surface-2: #101013;
+  --surface-3: #16161a;
+  --line: #1d1d22;
+  --line-strong: #2b2b32;
+  --grid: rgba(255, 255, 255, 0.022);
+
+  --text: #f3f3f4;
+  --text-dim: #a0a0a8;
+  --text-muted: #64646c;
+
+  /* Accent is intentionally near-monochrome by default. */
+  --accent: #ffffff;
+  --accent-ink: #050506;
+  --accent-soft: rgba(255, 255, 255, 0.1);
+  --accent-line: rgba(255, 255, 255, 0.28);
+
+  /* Semantic colors, used only in tiny status marks. */
+  --live: #9df0bc;
+  --warn: #f0cc6a;
+  --danger: #ff8078;
+  --info: #9cc7ff;
+
+  /* Syntax highlighting, tuned for the dark canvas. */
+  --code-comment: #7d7d88;
+  --code-string: #9df0bc;
+  --code-keyword: #9cc7ff;
+  --code-literal: #d8b4fe;
+  --code-number: #f0cc6a;
+  --code-property: #a5d8ff;
+  --code-tag: #9cc7ff;
+
+  --font-ui: 'Space Grotesk Variable', 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SFMono-Regular', monospace;
+
+  /* Text scale: scales font sizes only, never layout dimensions. */
+  --text-scale: 1;
+  --fs-7: calc(7px * var(--text-scale));
+  --fs-7-5: calc(7.5px * var(--text-scale));
+  --fs-8: calc(8px * var(--text-scale));
+  --fs-8-5: calc(8.5px * var(--text-scale));
+  --fs-9: calc(9px * var(--text-scale));
+  --fs-9-5: calc(9.5px * var(--text-scale));
+  --fs-10: calc(10px * var(--text-scale));
+  --fs-10-5: calc(10.5px * var(--text-scale));
+  --fs-11: calc(11px * var(--text-scale));
+  --fs-11-5: calc(11.5px * var(--text-scale));
+  --fs-12: calc(12px * var(--text-scale));
+  --fs-12-5: calc(12.5px * var(--text-scale));
+  --fs-13: calc(13px * var(--text-scale));
+  --fs-14: calc(14px * var(--text-scale));
+  --fs-15: calc(15px * var(--text-scale));
+  --fs-18: calc(18px * var(--text-scale));
+  --fs-24: calc(24px * var(--text-scale));
+
+  --radius: 3px;
+  --radius-lg: 5px;
+  --shadow-panel: 0 24px 80px rgba(0, 0, 0, 0.55);
+  --glow: rgba(255, 255, 255, 0.12);
+  --graph-canvas: #08080a;
+  --panel: rgba(10, 10, 12, 0.86);
+  --panel-soft: rgba(10, 10, 12, 0.84);
+
+  --topbar-h: 50px;
+  --statusbar-h: 27px;
+  --rail-w: 60px;
+  --inspector-w: 336px;
+  --terminal-h: 224px;
+}
+
+body[data-scheme='light'] {
+  color-scheme: light;
+
+  --bg: #f2f1ed;
+  --bg-soft: #eceae4;
+  --surface: #fbfaf7;
+  --surface-2: #f1efe9;
+  --surface-3: #e6e3db;
+  --line: #dcd9d0;
+  --line-strong: #c0bcb1;
+  --grid: rgba(20, 20, 25, 0.05);
+
+  --text: #141416;
+  --text-dim: #4b4b52;
+  --text-muted: #7b7b83;
+
+  --accent: #141416;
+  --accent-ink: #fbfaf7;
+  --accent-soft: rgba(20, 20, 22, 0.08);
+  --accent-line: rgba(20, 20, 22, 0.24);
+
+  --live: #16804a;
+  --warn: #946800;
+  --danger: #b3362d;
+  --info: #245fa3;
+
+  /* Syntax highlighting, tuned for the light canvas. */
+  --code-comment: #62626b;
+  --code-string: #146c43;
+  --code-keyword: #1d4ed8;
+  --code-literal: #7b2fbe;
+  --code-number: #8a5300;
+  --code-property: #0b5c8a;
+  --code-tag: #1d4ed8;
+
+  --shadow-panel: 0 24px 80px rgba(24, 24, 30, 0.16);
+  --glow: rgba(20, 20, 22, 0.08);
+  --graph-canvas: #fbfaf7;
+  --panel: rgba(251, 250, 247, 0.9);
+  --panel-soft: rgba(251, 250, 247, 0.88);
+}
