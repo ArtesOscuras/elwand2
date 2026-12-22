@@ -838,13 +838,9 @@ export function AgentActivityPanel({
 
   return (
     <div className="agent-viz">
-      <div className="agent-viz__head">
-        <div className="agent-viz__title">
-          <span className="eyebrow">Model activity</span>
-          <span className="agent-viz__chip">read-only</span>
-        </div>
+      <div className="agent-viz__body">
         <div
-          className="mode-tabs"
+          className="mode-tabs agent-viz__tabs"
           role="tablist"
           aria-label="Model activity view"
         >
@@ -869,8 +865,6 @@ export function AgentActivityPanel({
             </button>
           ))}
         </div>
-      </div>
-      <div className="agent-viz__body">
         {view === 'network' ? (
           <GraphWorkspace
             readOnly

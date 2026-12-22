@@ -1456,22 +1456,22 @@ export function GraphWorkspace({
 
   const graphColors = scheme === 'light'
     ? {
-        edge: '#c0bcb1',
-        edgeActive: '#141416',
-        dots: '#d5d2c9',
-        miniOwned: '#141416',
-        miniOther: '#a8a49a',
-        miniHot: '#b3362d',
-        mask: 'rgba(242,241,237,0.75)',
+        edge: '#ada79a',
+        edgeActive: '#1f201e',
+        dots: '#cbc5b9',
+        miniOwned: '#1f201e',
+        miniOther: '#8e887d',
+        miniHot: '#ad342c',
+        mask: 'rgba(222,219,211,0.75)',
       }
     : {
-        edge: '#2b2b32',
-        edgeActive: '#f3f3f4',
-        dots: '#282830',
-        miniOwned: '#f3f3f4',
-        miniOther: '#3a3a42',
-        miniHot: '#ff8078',
-        mask: 'rgba(5,5,6,0.72)',
+        edge: '#4e5867',
+        edgeActive: '#eef0f4',
+        dots: '#3a404b',
+        miniOwned: '#eef0f4',
+        miniOther: '#5d6673',
+        miniHot: '#ff8d85',
+        mask: 'rgba(23,25,30,0.72)',
       };
 
   const selectEndpointNode = (

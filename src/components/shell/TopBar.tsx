@@ -225,9 +225,6 @@ export function TopBar({
                 TARGET <strong>{meta.target}</strong>
               </span>
             ) : null}
-            <span className="chip chip--ghost">
-              WORKSPACE / {(workspace ?? 'agent').toUpperCase()}
-            </span>
           </>
         )}
       </div>
@@ -248,7 +245,7 @@ export function TopBar({
           </div>
         ) : null}
 
-        <span className="chip chip--ghost mono">{modelLabel}</span>
+        <span className="topbar__model mono">{modelLabel}</span>
 
         {agentRunning ? (
           <span className="live">
@@ -263,21 +260,19 @@ export function TopBar({
 
         <button
           type="button"
-          className="icon-btn"
+          className={`icon-btn${inspectorOpen ? ' is-active' : ''}`}
           title="Toggle inspector (Ctrl+I)"
           aria-label="Toggle inspector"
           onClick={onToggleInspector}
-          style={inspectorOpen ? { color: 'var(--text)' } : undefined}
         >
           <PanelRight size={15} />
         </button>
         <button
           type="button"
-          className="icon-btn"
+          className={`icon-btn${terminalOpen ? ' is-active' : ''}`}
           title="Toggle terminal (Ctrl+`)"
           aria-label="Toggle terminal"
           onClick={onToggleTerminal}
-          style={terminalOpen ? { color: 'var(--text)' } : undefined}
         >
           <TerminalSquare size={15} />
         </button>
@@ -285,23 +280,21 @@ export function TopBar({
           <>
             <button
               type="button"
-              className="icon-btn"
+              className={`icon-btn${agentGraphOpen ? ' is-active' : ''}`}
               title="Toggle agent graph"
               aria-label="Toggle agent graph"
               aria-pressed={agentGraphOpen}
               onClick={onToggleAgentGraph}
-              style={agentGraphOpen ? { color: 'var(--text)' } : undefined}
             >
               <Share2 size={15} />
             </button>
             <button
               type="button"
-              className="icon-btn"
+              className={`icon-btn${agentEndpointFocus ? ' is-active' : ''}`}
               title="Toggle endpoint focus"
               aria-label="Toggle endpoint focus"
               aria-pressed={agentEndpointFocus}
               onClick={onToggleAgentEndpointFocus}
-              style={agentEndpointFocus ? { color: 'var(--text)' } : undefined}
             >
               <Crosshair size={15} />
             </button>
@@ -310,13 +303,18 @@ export function TopBar({
         <div className="topbar-menu" ref={graphMenuRef}>
           <button
             type="button"
-            className="icon-btn topbar-menu__btn"
+            className={`icon-btn topbar-menu__btn${
+              showTombstones ||
+              hiddenStatusCodes.length > 0 ||
+              graphMenuOpen
+                ? ' is-active'
+                : ''
+            }`}
             title="Graph visibility: tombstones and hidden status codes"
             aria-label="Graph visibility"
             aria-haspopup="dialog"
             aria-expanded={graphMenuOpen}
             onClick={() => setGraphMenuOpen((value) => !value)}
-            style={showTombstones || hiddenStatusCodes.length ? { color: 'var(--text)' } : undefined}
           >
             {showTombstones ? <Eye size={15} /> : <EyeOff size={15} />}
             <ChevronDown size={9} className="topbar-menu__caret" />

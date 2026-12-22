@@ -840,57 +840,6 @@ export function AgentWorkspace({
   return (
     <div className={`agent${graphOpen ? '' : ' is-viz-closed'}`}>
       <div className="agent__conversation">
-      <div className="agent__head">
-        <div className="mode-tabs" role="tablist" aria-label="Agent mode">
-          {(
-            [
-              ['agent', 'Agent', Bot],
-              ['consultor', 'Consultor', Sparkles],
-            ] as [Mode, string, typeof Bot][]
-          ).map(([id, label, Icon]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={mode === id}
-              className={`mode-tab ${mode === id ? 'is-active' : ''}`}
-              onClick={() => setMode(id)}
-            >
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <Icon size={11} strokeWidth={1.8} />
-                {label}
-              </span>
-            </button>
-          ))}
-        </div>
-        <label className="agent-profile">
-          <span>Profile</span>
-          <select
-            value={activeProfile}
-            disabled={busy}
-            onChange={(event) => void changeProfile(event.target.value)}
-          >
-            {profiles.map((profile) => (
-              <option value={profile.id} key={profile.id}>
-                {profile.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        {profileError ? (
-          <span className="agent-profile__error">{profileError}</span>
-        ) : null}
-        <span style={{ flex: 1 }} />
-        <span className="chip chip--ghost">
-          {stats.messages.toLocaleString()} msgs
-        </span>
-        <span className="chip chip--ghost">
-          {stats.toolCalls.toLocaleString()} tools
-        </span>
-        <span className="chip chip--ghost">{stats.files} files</span>
-        <span className="chip chip--ghost">queue 0</span>
-      </div>
-
       <div
         className={`agent__warning ${profileWarning ? '' : 'is-hidden'}`}
         role="status"
@@ -925,22 +874,15 @@ export function AgentWorkspace({
               </div>
             ) : item.message.role === 'user' ? (
               <div className="msg msg--user" key={item.message.id}>
-                <div className="msg__meta">
-                  <strong>User prompt</strong>
-                  <span>·</span>
-                  <span>{item.message.time}</span>
-                </div>
                 <div className="msg__bubble">{item.message.text}</div>
               </div>
             ) : (
-              <div className="msg msg--assistant" key={item.message.id}>
-                <div className="msg__meta">
-                  <strong>{mode === 'consultor' ? '◈ Consultor' : '▣ Assistant'}</strong>
-                  <span>·</span>
-                  <span>{modelLabel}</span>
-                  <span>·</span>
-                  <span>{item.message.time}</span>
-                </div>
+              <div
+                className={`msg msg--assistant${
+                  item.message.streaming ? ' is-streaming' : ' is-complete'
+                }`}
+                key={item.message.id}
+              >
                 <div className="assistant-text">
                   <MarkdownDoc content={item.message.text} className="chat-md" />
                   {item.message.streaming ? <span className="stream-cursor" /> : null}
