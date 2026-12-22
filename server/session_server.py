@@ -19,13 +19,15 @@ import json
 import mimetypes
 import os
 import re
+import secrets
 import sqlite3
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, unquote, urlparse
+from urllib.parse import parse_qs, quote, unquote, urlparse
 
 from elwand_source import SOURCE
+from runtime_paths import resource_root
 from session_store import SessionStore
 import format_service
 import repeater_service
@@ -33,7 +35,7 @@ import traffic_store
 import service_manager
 import settings_service
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = resource_root()
 DIST = ROOT / "dist"
 DEFAULT_SESSION = ROOT / "file.zip"
 MAX_BODY_BYTES = 1024 * 1024
@@ -89,7 +91,40 @@ class Handler(BaseHTTPRequestHandler):
     proxy = None
     ingest = None
     redact = True
-    server_version = "NiceElwand/0.1"
+    access_token = ""
+    server_version = "Elwand2/0.1"
+
+    def _cookie_value(self, name: str) -> str:
+        raw = self.headers.get("Cookie") or ""
+        for part in raw.split(";"):
+            key, _, value = part.strip().partition("=")
+            if key == name:
+                return unquote(value)
+        return ""
+
+    def _check_access(self) -> str:
+        token = str(getattr(self, "access_token", "") or "")
+        if not token:
+            return "ok"
+        cookie = self._cookie_value("elwand_token")
+        if cookie and secrets.compare_digest(cookie, token):
+            return "ok"
+        parsed = urlparse(self.path)
+        if parsed.path == "/":
+            supplied = (parse_qs(parsed.query).get("token") or [""])[0]
+            if supplied and secrets.compare_digest(supplied, token):
+                self.send_response(302)
+                self.send_header("Location", "/")
+                self.send_header(
+                    "Set-Cookie",
+                    f"elwand_token={quote(token, safe='')}; "
+                    "HttpOnly; SameSite=Strict; Path=/",
+                )
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                return "handled"
+        self._error(401, "Authentication required.")
+        return "denied"
 
     def log_message(self, fmt, *args):  # noqa: A003 - stdlib signature
         sys.stderr.write("[api] " + (fmt % args) + "\n")
@@ -207,6 +242,8 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_GET(self):  # noqa: N802 - stdlib signature
+        if self._check_access() != "ok":
+            return
         parsed = urlparse(self.path)
         if parsed.path.startswith("/api/"):
             try:
@@ -221,6 +258,8 @@ class Handler(BaseHTTPRequestHandler):
         self._static(parsed.path)
 
     def do_POST(self):  # noqa: N802 - stdlib signature
+        if self._check_access() != "ok":
+            return
         parsed = urlparse(self.path)
         try:
             self._api_post(parsed.path, parse_qs(parsed.query), self._body())
@@ -232,6 +271,8 @@ class Handler(BaseHTTPRequestHandler):
             self._error(500, str(exc))
 
     def do_PATCH(self):  # noqa: N802 - stdlib signature
+        if self._check_access() != "ok":
+            return
         parsed = urlparse(self.path)
         try:
             self._api_patch(parsed.path, parse_qs(parsed.query), self._body())
@@ -243,6 +284,8 @@ class Handler(BaseHTTPRequestHandler):
             self._error(500, str(exc))
 
     def do_DELETE(self):  # noqa: N802 - stdlib signature
+        if self._check_access() != "ok":
+            return
         parsed = urlparse(self.path)
         try:
             self._api_delete(parsed.path, parse_qs(parsed.query))
@@ -1076,7 +1119,13 @@ def main() -> None:
         action="store_true",
         help="serve the raw session content, including secrets (local only)",
     )
+    parser.add_argument(
+        "--token",
+        default=os.environ.get("ELWAND_ACCESS_TOKEN", ""),
+        help="require this token (cookie set after /?token=...) before serving",
+    )
     args = parser.parse_args()
+    Handler.access_token = str(args.token or "")
 
     try:
         store = SessionStore(
@@ -1113,7 +1162,7 @@ def main() -> None:
         Handler.console = ConsoleService(
             store,
             engine_lock=getattr(Handler.agent, "_engine_lock", None),
-            agent=getattr(Handler.agent, None),
+            agent=Handler.agent,
         )
     except Exception as exc:  # noqa: BLE001
         print(f"Console service unavailable: {exc}", file=sys.stderr)
@@ -1145,6 +1194,14 @@ def main() -> None:
     Handler.redact = not args.no_redact
     server = ThreadingHTTPServer((args.host, args.port), Handler)
     server.daemon_threads = True
+
+    import signal
+
+    def _shutdown_handler(signum, frame):  # noqa: ARG001
+        raise SystemExit(0)
+
+    signal.signal(signal.SIGTERM, _shutdown_handler)
+    signal.signal(signal.SIGINT, _shutdown_handler)
 
     active = store.active_meta()
     sessions = store.list_sessions()

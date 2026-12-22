@@ -24,11 +24,20 @@ _BROWSERS = {
         "C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application\\brave.exe",
     ]),
     "brave": ("Brave", []),
+    "microsoft-edge-stable": ("Microsoft Edge", []),
     "microsoft-edge": ("Microsoft Edge", [
         "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
         "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
     ]),
+    "microsoft-edge-beta": ("Microsoft Edge", []),
+    "microsoft-edge-dev": ("Microsoft Edge", []),
     "edge": ("Microsoft Edge", []),
+    "brave-browser-stable": ("Brave", []),
+    "vivaldi": ("Vivaldi", []),
+    "vivaldi-stable": ("Vivaldi", []),
+    "opera": ("Opera", []),
+    "opera-stable": ("Opera", []),
+    "yandex-browser": ("Yandex Browser", []),
 }
 
 

@@ -12,7 +12,9 @@ import os
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+from runtime_paths import resource_root
+
+ROOT = resource_root()
 VENDOR = ROOT / "vendor" / "elwand"
 UPSTREAM = ROOT.parent / "elwand"
 

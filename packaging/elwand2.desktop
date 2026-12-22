@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Elwand 2.0
+Comment=AI-powered security workbench (alpha)
+Exec=elwand2
+Icon=elwand2
+Terminal=false
+Categories=Network;Security;Development;
+StartupNotify=true
+StartupWMClass=elwand2

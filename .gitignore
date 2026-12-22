@@ -4,6 +4,12 @@ file.zip
 *.log
 .DS_Store
 
+# Packaging output
+deb-build/
+.deb-build/
+dist-linux/
+*.deb
+
 # Python
 __pycache__/
 *.py[cod]

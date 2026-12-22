@@ -26,7 +26,9 @@ from cryptography import x509
 from cryptography.hazmat.primitives import serialization
 
 
-ROOT = Path(__file__).resolve().parent.parent
+from runtime_paths import resource_root
+
+ROOT = resource_root()
 ADDON = ROOT / "proxy" / "recorder_addon.py"
 LOCAL_HOST = "127.0.0.1"
 
@@ -57,10 +59,17 @@ class ProxyService:
         self._spki: str = ""
         self._log_path: Path | None = None
         atexit.register(self.stop)
-        self.mitmdump = Path(
-            os.environ.get("ELWAND_MITMDUMP", "")
-            or (ROOT / ".venv-proxy" / "bin" / "mitmdump")
-        )
+        override = os.environ.get("ELWAND_MITMDUMP", "").strip()
+        if override:
+            self.mitmdump = Path(override)
+        else:
+            candidates = [
+                ROOT / "bin" / "mitmdump",
+                ROOT / ".venv-proxy" / "bin" / "mitmdump",
+            ]
+            self.mitmdump = next(
+                (path for path in candidates if path.is_file()), candidates[-1]
+            )
 
     # ── lifecycle ───────────────────────────────────────────────────────
 
