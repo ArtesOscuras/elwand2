@@ -435,6 +435,29 @@ export default function App() {
   }, [workspace]);
 
   useEffect(() => {
+    const root = document.documentElement;
+    let x = window.innerWidth / 2;
+    let y = window.innerHeight / 2;
+    let frame = 0;
+    const apply = () => {
+      frame = 0;
+      root.style.setProperty('--pointer-x', `${x}px`);
+      root.style.setProperty('--pointer-y', `${y}px`);
+    };
+    const onMove = (event: PointerEvent) => {
+      x = event.clientX;
+      y = event.clientY;
+      if (!frame) frame = window.requestAnimationFrame(apply);
+    };
+    apply();
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  useEffect(() => {
     const onHash = () => setWorkspace(workspaceFromHash());
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { usePointerMask } from '../lib/pointerMask';
 import ReactFlow, {
   Background,
   BackgroundVariant,
@@ -1243,8 +1244,13 @@ export function SocialGraph({
     </div>
   );
 
+  const graphPointerRef = usePointerMask<HTMLDivElement>();
+
   return (
-    <div className={`graph social-graph${readOnly ? ' is-readonly' : ''}`}>
+    <div
+      ref={graphPointerRef}
+      className={`graph social-graph${readOnly ? ' is-readonly' : ''}`}
+    >
       <div className="graph__canvas">
         <ReactFlow
           nodes={nodes}

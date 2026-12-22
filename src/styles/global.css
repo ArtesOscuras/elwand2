@@ -130,26 +130,20 @@ button {
     linear-gradient(90deg, var(--grid-wave) 1px, transparent 1px);
   background-size: 52px 52px;
   opacity: 1;
-  -webkit-mask-image: linear-gradient(115deg, transparent 36%, #000 50%, transparent 64%);
-  mask-image: linear-gradient(115deg, transparent 36%, #000 50%, transparent 64%);
-  -webkit-mask-size: 300% 300%;
-  mask-size: 300% 300%;
+  -webkit-mask-image: radial-gradient(
+    circle 240px at var(--pointer-x, 50vw) var(--pointer-y, 50vh),
+    #000 0%,
+    rgba(0, 0, 0, 0.72) 32%,
+    transparent 72%
+  );
+  mask-image: radial-gradient(
+    circle 240px at var(--pointer-x, 50vw) var(--pointer-y, 50vh),
+    #000 0%,
+    rgba(0, 0, 0, 0.72) 32%,
+    transparent 72%
+  );
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
-  -webkit-mask-position: 100% 100%;
-  mask-position: 100% 100%;
-  animation: app-grid-wave 4s linear infinite;
-}
-
-@keyframes app-grid-wave {
-  0% {
-    -webkit-mask-position: 100% 100%;
-    mask-position: 100% 100%;
-  }
-  100% {
-    -webkit-mask-position: 0% 0%;
-    mask-position: 0% 0%;
-  }
 }
 
 .app > * {
@@ -171,19 +165,32 @@ button {
   gap: 18px;
   padding: 0 14px 0 0;
   border-bottom: 1px solid var(--line);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.022), transparent);
+  background: var(--frame-bg);
   backdrop-filter: blur(8px);
   z-index: 30;
 }
 
 .brand {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
   height: 100%;
   padding: 0 16px 0 14px;
-  border-right: 1px solid var(--line);
+  border-right: 0;
+  background: var(--brand-bg);
   min-width: var(--rail-w);
+}
+
+.brand::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--brand-bg);
+  pointer-events: none;
 }
 
 .brand__mark {
@@ -625,7 +632,7 @@ button.chip {
   gap: 5px;
   padding: 12px 0 10px;
   border-right: 1px solid var(--line);
-  background: var(--bg-soft);
+  background: var(--frame-bg);
 }
 
 .rail__btn {
@@ -731,31 +738,6 @@ button.chip {
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-}
-
-.workspace::before,
-.workspace::after {
-  content: '';
-  position: absolute;
-  z-index: 3;
-  width: 13px;
-  height: 13px;
-  border-color: var(--accent-line);
-  border-style: solid;
-  opacity: 0.55;
-  pointer-events: none;
-}
-
-.workspace::before {
-  top: 9px;
-  left: 9px;
-  border-width: 1px 0 0 1px;
-}
-
-.workspace::after {
-  right: 9px;
-  bottom: 9px;
-  border-width: 0 1px 1px 0;
 }
 
 .panel {
@@ -2677,13 +2659,12 @@ button.chip {
 }
 
 .prompt-bar {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  align-items: end;
-  gap: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   margin: 0 auto 14px;
   width: min(820px, calc(100% - 48px));
-  padding: 7px 8px 7px 10px;
+  padding: 8px 10px;
   border: 0;
   border-radius: 0;
   background: var(--surface);
@@ -2694,26 +2675,189 @@ button.chip {
   box-shadow: var(--shadow-block);
 }
 
-.prompt-bar__mode {
+.prompt-bar__controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 22px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--fs-8);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.prompt-bar__modes {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+
+.prompt-bar__mode-btn,
+.prompt-bar__profile-btn,
+.prompt-bar__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--fs-8);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: color 120ms, background 120ms;
+}
+
+.prompt-bar__mode-btn:hover:not(:disabled),
+.prompt-bar__profile-btn:hover:not(:disabled),
+.prompt-bar__action:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--hover-bg);
+}
+
+.prompt-bar__mode-btn.is-active {
+  color: var(--accent);
+  background: var(--hover-bg);
+}
+
+.prompt-bar__mode-btn:disabled,
+.prompt-bar__profile-btn:disabled,
+.prompt-bar__action:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.prompt-bar__profile {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.prompt-bar__profile-btn {
+  text-transform: none;
+  letter-spacing: 0.04em;
+}
+
+.prompt-bar__label {
+  color: var(--text-muted);
+  font-size: var(--fs-7-5);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.prompt-bar__profile-name {
+  max-width: 180px;
+  overflow: hidden;
+  color: var(--text-dim);
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+
+.prompt-bar__profile-btn:hover:not(:disabled) .prompt-bar__profile-name {
+  color: var(--text);
+}
+
+.prompt-bar__chevron {
+  flex: none;
+  opacity: 0.6;
+}
+
+.prompt-bar__profile-menu {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 200px;
+  max-width: 280px;
+  max-height: 240px;
+  overflow: auto;
+  padding: 4px;
+  background: var(--surface);
+  box-shadow: var(--shadow-panel);
+}
+
+.prompt-bar__profile-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  background: transparent;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: var(--fs-9);
+  text-align: left;
+  cursor: pointer;
+}
+
+.prompt-bar__profile-option:hover {
+  color: var(--text);
+  background: var(--hover-bg);
+}
+
+.prompt-bar__profile-option.is-active {
+  color: var(--accent);
+}
+
+.prompt-bar__action {
+  flex: none;
+}
+
+.prompt-bar__queue {
+  flex: none;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--fs-8);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.prompt-bar__queue.is-active {
+  color: var(--accent);
+}
+
+.prompt-bar__error {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--danger);
+  font-family: var(--font-mono);
+  font-size: var(--fs-8);
+  letter-spacing: 0;
+  text-transform: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prompt-bar__meta {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin-bottom: 3px;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
+  flex: none;
+  margin-left: auto;
+}
+
+.prompt-bar__context {
+  color: var(--text-muted);
   font-family: var(--font-mono);
   font-size: var(--fs-8);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text-dim);
+  letter-spacing: 0.04em;
 }
 
 .prompt-bar__spinner {
   display: inline-block;
   width: 1ch;
-  margin-left: 1px;
   font-family: var(--font-mono);
   font-size: var(--fs-11);
   line-height: 1;
@@ -2732,6 +2876,13 @@ button.chip {
 .prompt-bar__spinner.is-consultor {
   color: var(--warn);
   text-shadow: 0 0 8px rgba(240, 204, 106, 0.35);
+}
+
+.prompt-bar__composer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
 }
 
 .prompt-bar__input {
@@ -2757,15 +2908,10 @@ button.chip {
   color: var(--text-muted);
 }
 
-.prompt-bar__hint {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 5px;
-  padding-right: 2px;
-  font-family: var(--font-mono);
-  font-size: var(--fs-8);
-  color: var(--text-muted);
+.prompt-bar__send:disabled {
+  opacity: 0.4;
+  cursor: default;
+  filter: none;
 }
 
 .prompt-bar__send {
@@ -3871,6 +4017,23 @@ button.chip {
   font-family: var(--font-mono);
   font-size: var(--fs-9);
   color: var(--text-muted);
+}
+
+.react-flow__background {
+  -webkit-mask-image: radial-gradient(
+    circle 240px at var(--mask-x, 50%) var(--mask-y, 50%),
+    #000 0%,
+    rgba(0, 0, 0, 0.72) 32%,
+    transparent 72%
+  );
+  mask-image: radial-gradient(
+    circle 240px at var(--mask-x, 50%) var(--mask-y, 50%),
+    #000 0%,
+    rgba(0, 0, 0, 0.72) 32%,
+    transparent 72%
+  );
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
 }
 
 .react-flow__attribution {

@@ -7,7 +7,7 @@ import { ToolRun } from '../components/agent/ToolRun';
 import { PromptBar } from '../components/agent/PromptBar';
 import { AgentActivityPanel, type AgentGraphEvent } from '../components/agent/AgentActivityPanel';
 import { MarkdownDoc } from '../components/markdown/MarkdownDoc';
-import { agentChat, agentStatus, agentStop, openAgentEvents } from '../api/agent';
+import { agentChat, agentCompact, agentStatus, agentStop, openAgentEvents } from '../api/agent';
 import { loadSkills, setActiveSkillProfile } from '../api/skills';
 
 type Mode = 'agent' | 'consultor';
@@ -159,6 +159,7 @@ export function AgentWorkspace({
   const [profileError, setProfileError] = useState('');
   const [profileWarning, setProfileWarning] = useState(false);
   const [busy, setBusy] = useState(live && Boolean(running));
+  const [compacting, setCompacting] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const stickRef = useRef(true);
   const alive = useRef(true);
@@ -229,6 +230,18 @@ export function AgentWorkspace({
     }
   };
 
+  const compactContext = async () => {
+    if (!live || busy || compacting) return;
+    setProfileError('');
+    setCompacting(true);
+    try {
+      await agentCompact(sessionId);
+    } catch (error) {
+      setCompacting(false);
+      setProfileError(error instanceof Error ? error.message : String(error));
+    }
+  };
+
   // The backend owns the turn lifecycle; remounting this workspace (after
   // visiting another window) must recover a turn that is still running even
   // though its original turn_start/turn_end SSE events were missed.
@@ -246,6 +259,9 @@ export function AgentWorkspace({
         }
         if (typeof status.context_warning === 'boolean') {
           setProfileWarning(status.context_warning);
+        }
+        if (typeof status.compacting === 'boolean') {
+          setCompacting(status.compacting);
         }
         if (startingRef.current) return;
         const isRunning = Boolean(status.running);
@@ -568,6 +584,7 @@ export function AgentWorkspace({
         return;
       }
       if (event.type === 'compaction_start') {
+        setCompacting(true);
         setItems((prev) => [
           ...prev,
           {
@@ -583,6 +600,7 @@ export function AgentWorkspace({
         return;
       }
       if (event.type === 'compaction_end') {
+        setCompacting(false);
         if (event.ok) clearProfileWarning();
         const message =
           event.message ||
@@ -897,8 +915,15 @@ export function AgentWorkspace({
         key={`${live ? 'live' : 'demo'}:${sessionId}`}
         mode={mode}
         busy={busy}
+        compacting={compacting}
         contextPct={live ? contextPct : 32}
         draftKey={`${live ? 'live' : 'demo'}:${sessionId}`}
+        profiles={profiles}
+        activeProfile={activeProfile}
+        profileError={profileError}
+        onModeChange={setMode}
+        onProfileChange={(profile) => void changeProfile(profile)}
+        onCompact={live ? () => void compactContext() : undefined}
         onSubmit={(text) => void runTurn(text)}
         onStop={stop}
       />

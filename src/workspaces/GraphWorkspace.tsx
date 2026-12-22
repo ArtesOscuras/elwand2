@@ -12,6 +12,7 @@ import ReactFlow, {
   type Viewport,
 } from 'reactflow';
 import 'reactflow/dist/style.css';
+import { usePointerMask } from '../lib/pointerMask';
 import {
   Check,
   ChevronDown,
@@ -2315,8 +2316,13 @@ export function GraphWorkspace({
     };
   }, [focusRequest, instance]);
 
+  const graphPointerRef = usePointerMask<HTMLDivElement>();
+
   return (
-    <div className={`graph${readOnly ? ' is-readonly' : ''}`}>
+    <div
+      ref={graphPointerRef}
+      className={`graph${readOnly ? ' is-readonly' : ''}`}
+    >
       <div className="graph__canvas">
         <ReactFlow
           nodes={nodes}

@@ -598,9 +598,6 @@ export function ConsolePanel({
             autoComplete="off"
             aria-label="Elwand console command"
           />
-          <span className="console__hint">
-            <span className="kbd">Tab</span> complete
-          </span>
         </div>
       </div>
 

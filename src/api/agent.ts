@@ -128,6 +128,12 @@ export function agentChat(
   return post('/api/agent/chat', { session: sessionId, text, mode });
 }
 
+export function agentCompact(
+  sessionId: string,
+): Promise<{ ok: boolean; session: string; compacting?: boolean }> {
+  return post('/api/agent/compact', { session: sessionId });
+}
+
 export function agentStop(sessionId: string): Promise<{ ok: boolean }> {
   return post('/api/agent/stop', { session: sessionId });
 }

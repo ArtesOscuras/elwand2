@@ -71,6 +71,8 @@
   --block-bg: #2a303a;
   --block-strong: #333a46;
   --hover-bg: #303743;
+  --brand-bg: #101217;
+  --frame-bg: #252b34;
 
   --topbar-h: 50px;
   --statusbar-h: 27px;
@@ -125,4 +127,6 @@ body[data-scheme='light'] {
   --block-bg: #eae7e0;
   --block-strong: #e2dfd7;
   --hover-bg: #f0eee8;
+  --brand-bg: #c9c5bc;
+  --frame-bg: #eae7e0;
 }
