@@ -585,6 +585,7 @@ export function AgentActivityPanel({
   tombstones,
   showTombstones,
   hiddenStatusCodes,
+  hiddenSizeRange,
   sessionOrigin,
   selectedId,
   endpointFocusEnabled,
@@ -600,6 +601,7 @@ export function AgentActivityPanel({
   tombstones?: Set<string>;
   showTombstones?: boolean;
   hiddenStatusCodes?: number[];
+  hiddenSizeRange?: string;
   sessionOrigin?: string | null;
   selectedId: string | null;
   endpointFocusEnabled: boolean;
@@ -734,6 +736,22 @@ export function AgentActivityPanel({
             id: latest.id,
             total: result.total,
           };
+          if (endpointFocusRef.current) {
+            setPendingEndpoints((current) => {
+              if (current.some((item) => item.id === latest.id)) return current;
+              return [
+                {
+                  id: latest.id,
+                  host: latest.host,
+                  path: latest.path,
+                  scheme: latest.scheme,
+                  port: latest.port,
+                  nonce: Date.now(),
+                },
+                ...current,
+              ].slice(0, 20);
+            });
+          }
           return;
         }
         const changed =
@@ -884,6 +902,7 @@ export function AgentActivityPanel({
             tombstones={tombstones}
             showTombstones={showTombstones}
             hiddenStatusCodes={hiddenStatusCodes}
+            hiddenSizeRange={hiddenSizeRange}
             focusRequest={endpointFocusEnabled ? focusRequest : null}
             onFocusConsumed={() => setFocusRequest(null)}
             autoFocusEnabled={endpointFocusEnabled}

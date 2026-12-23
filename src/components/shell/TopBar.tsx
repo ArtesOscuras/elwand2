@@ -64,6 +64,8 @@ export function TopBar({
   onToggleTombstones,
   hiddenStatusCodes,
   onHiddenStatusCodesChange,
+  hiddenSizeRange,
+  onHiddenSizeRangeChange,
   agentRunning,
   textScale,
   onTextScaleUp,
@@ -95,6 +97,8 @@ export function TopBar({
   onToggleTombstones: () => void;
   hiddenStatusCodes: number[];
   onHiddenStatusCodesChange: (codes: number[]) => void;
+  hiddenSizeRange: string;
+  onHiddenSizeRangeChange: (range: string) => void;
   agentRunning: boolean;
   textScale: number;
   onTextScaleUp: () => void;
@@ -106,12 +110,14 @@ export function TopBar({
   const [codesText, setCodesText] = useState(
     hiddenStatusCodes.join(', '),
   );
+  const [sizeText, setSizeText] = useState(hiddenSizeRange);
   const graphMenuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!graphMenuOpen) return;
     setCodesText(hiddenStatusCodes.join(', '));
-  }, [graphMenuOpen, hiddenStatusCodes]);
+    setSizeText(hiddenSizeRange);
+  }, [graphMenuOpen, hiddenStatusCodes, hiddenSizeRange]);
 
   useEffect(() => {
     if (!graphMenuOpen) return;
@@ -138,6 +144,10 @@ export function TopBar({
         (value) => Number.isInteger(value) && value >= 100 && value <= 599,
       );
     onHiddenStatusCodesChange([...new Set(codes)]);
+  };
+
+  const commitSizeRange = () => {
+    onHiddenSizeRangeChange(sizeText.trim());
   };
 
   return (
@@ -306,11 +316,12 @@ export function TopBar({
             className={`icon-btn topbar-menu__btn${
               showTombstones ||
               hiddenStatusCodes.length > 0 ||
+              hiddenSizeRange.trim().length > 0 ||
               graphMenuOpen
                 ? ' is-active'
                 : ''
             }`}
-            title="Graph visibility: tombstones and hidden status codes"
+            title="Graph visibility: tombstones, status codes and response size"
             aria-label="Graph visibility"
             aria-haspopup="dialog"
             aria-expanded={graphMenuOpen}
@@ -356,6 +367,34 @@ export function TopBar({
                 />
                 <span className="topbar-popover__hint">
                   Comma-separated, e.g. 404, 410
+                </span>
+              </label>
+              <label className="topbar-popover__field">
+                <span className="topbar-popover__label">
+                  Hide response size (bytes)
+                </span>
+                <input
+                  type="text"
+                  value={sizeText}
+                  onChange={(event) => setSizeText(event.target.value)}
+                  onBlur={commitSizeRange}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault();
+                      commitSizeRange();
+                      setGraphMenuOpen(false);
+                    } else if (event.key === 'Escape') {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      setGraphMenuOpen(false);
+                    }
+                  }}
+                  placeholder="size or min-max"
+                  spellCheck={false}
+                  aria-label="Response byte size range hidden from graph"
+                />
+                <span className="topbar-popover__hint">
+                  Exact bytes or inclusive range, e.g. 1234 or 200-400
                 </span>
               </label>
             </div>

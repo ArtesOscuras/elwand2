@@ -65,6 +65,7 @@ export interface TrafficStatus {
   host: string;
   path: string;
   status: number | null;
+  resp_len: number | null;
   ts: number;
 }
 

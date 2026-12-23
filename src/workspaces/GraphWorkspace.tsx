@@ -30,6 +30,7 @@ import type {
 } from '../types';
 import { KIND_LABEL, KIND_ORDER } from '../lib/entityMeta';
 import { loadTrafficStatuses } from '../api/traffic';
+import { matchesByteRange, parseByteRange } from '../lib/graphFilter';
 import { StatusDot } from '../components/ui/primitives';
 import {
   MachineViewNode,
@@ -414,6 +415,7 @@ export function GraphWorkspace({
   tombstones,
   showTombstones,
   hiddenStatusCodes,
+  hiddenSizeRange,
   readOnly = false,
   embedded = false,
   autoFocusEnabled = true,
@@ -430,6 +432,7 @@ export function GraphWorkspace({
   tombstones?: Set<string>;
   showTombstones?: boolean;
   hiddenStatusCodes?: number[];
+  hiddenSizeRange?: string;
   readOnly?: boolean;
   embedded?: boolean;
   autoFocusEnabled?: boolean;
@@ -478,7 +481,7 @@ export function GraphWorkspace({
     entityId: string;
   } | null>(() => stored.selectedEndpoint ?? null);
   const [focusedRoute, setFocusedRoute] = useState<FocusedRouteState | null>(
-    () => (autoShowAll ? null : stored.focusedRoute ?? null),
+    () => stored.focusedRoute ?? null,
   );
   const focusedRouteActive =
     autoShowAll && autoFocusEnabled ? focusedRoute : null;
@@ -495,12 +498,16 @@ export function GraphWorkspace({
   const [nodeSizes, setNodeSizes] = useState<
     Record<string, { width: number; height: number }>
   >({});
-  const [statusByPath, setStatusByPath] = useState<Map<string, number>>(
-    () => new Map(),
-  );
+  const [trafficByPath, setTrafficByPath] = useState<
+    Map<string, { status: number | null; respLen: number | null }>
+  >(() => new Map());
   const hiddenStatusSet = useMemo(
     () => new Set(hiddenStatusCodes ?? [404]),
     [hiddenStatusCodes],
+  );
+  const hiddenByteRange = useMemo(
+    () => parseByteRange(hiddenSizeRange),
+    [hiddenSizeRange],
   );
 
   useEffect(() => {
@@ -509,9 +516,12 @@ export function GraphWorkspace({
       void loadTrafficStatuses(sessionId)
         .then((items) => {
           if (cancelled) return;
-          const next = new Map<string, number>();
+          const next = new Map<
+            string,
+            { status: number | null; respLen: number | null }
+          >();
           items.forEach((item) => {
-            if (item.status == null) return;
+            if (item.status == null && item.resp_len == null) return;
             const rawPath = String(item.path || '/')
               .split('?')[0]
               .split('#')[0]
@@ -523,10 +533,14 @@ export function GraphWorkspace({
               withLeading.replace(/\/+/g, '/').replace(/\/+$/, '') || '/';
             next.set(
               `${String(item.host || '').toLowerCase()}|${normalized}`,
-              item.status,
+              {
+                status: item.status,
+                respLen:
+                  typeof item.resp_len === 'number' ? item.resp_len : null,
+              },
             );
           });
-          setStatusByPath(next);
+          setTrafficByPath(next);
         })
         .catch(() => {
           // Status filtering is best-effort; keep the graph usable.
@@ -555,7 +569,7 @@ export function GraphWorkspace({
       machinesOpen,
       viewport: autoShowAll ? undefined : viewport ?? undefined,
       panelWidth,
-      focusedRoute: autoShowAll ? null : focusedRoute,
+      focusedRoute,
       selectedEndpoint,
     });
   }, [
@@ -659,24 +673,24 @@ export function GraphWorkspace({
       entities.filter((entity) => entity.kind === 'machine').map((entity) => entity.id),
     );
     if (autoShowAll) {
-      if (focusedRouteActive) {
+      if (focusedRouteActive || (embedded && autoFocusEnabled)) {
         const nextRoots = new Set<string>();
         if (
-          focusedRouteActive.rootId &&
+          focusedRouteActive?.rootId &&
           validDomains.has(focusedRouteActive.rootId)
         ) {
           nextRoots.add(focusedRouteActive.rootId);
         }
         const nextSubdomains = new Set<string>();
         if (
-          focusedRouteActive.subdomainId &&
+          focusedRouteActive?.subdomainId &&
           validSubdomains.has(focusedRouteActive.subdomainId)
         ) {
           nextSubdomains.add(focusedRouteActive.subdomainId);
         }
         const nextMachines = new Set<string>();
         if (
-          focusedRouteActive.machineId &&
+          focusedRouteActive?.machineId &&
           validMachines.has(focusedRouteActive.machineId)
         ) {
           nextMachines.add(focusedRouteActive.machineId);
@@ -719,7 +733,7 @@ export function GraphWorkspace({
       const next = new Set([...previous].filter((id) => validDomains.has(id)));
       return next.size === previous.size ? previous : next;
     });
-  }, [entities, hiddenRootIds, autoShowAll, autoFocusEnabled, focusedRoute]);
+  }, [entities, hiddenRootIds, autoShowAll, embedded, autoFocusEnabled, focusedRoute]);
 
   const rootDomains = useMemo(() => {
     const ids = new Set(entities.map((entity) => entity.id));
@@ -1323,16 +1337,24 @@ export function GraphWorkspace({
           inheritedTombstone ||
           tombstoneNodeIds.has(nodeId) ||
           Boolean(tombstoneForHost?.has(node.path));
-        const status = statusByPath.get(
+        const traffic = trafficByPath.get(
           `${band.label.toLowerCase()}|${node.path}`,
         );
-        if (status != null && hiddenStatusSet.has(status)) return null;
+        const hiddenByStatus =
+          traffic?.status != null && hiddenStatusSet.has(traffic.status);
+        const hiddenBySize = matchesByteRange(
+          traffic?.respLen,
+          hiddenByteRange,
+        );
         if (pruneTombstones && tombstone) return null;
-        const entity = node.entity;
+        const hiddenEntity =
+          Boolean(node.entity) && (hiddenByStatus || hiddenBySize);
+        const entity = hiddenEntity ? undefined : node.entity;
         const children = [...node.children.values()]
           .map((child) => buildNode(child, tombstone))
           .filter((child): child is EndpointTreeNode => Boolean(child))
           .sort((left, right) => left.path.localeCompare(right.path));
+        if (!entity && children.length === 0) return null;
         const segment = node.path.split('/').filter(Boolean).pop() || '';
         return {
           id: `endpoint-tree:${hostId}:${node.path}`,
@@ -1342,7 +1364,7 @@ export function GraphWorkspace({
           url: entity ? endpointUrl(entity, band.label) : `${baseUrl}${node.path}`,
           depth: node.depth,
           entityId: entity?.id,
-          tombstone,
+          tombstone: entity ? tombstone : false,
           hot: entityHot(entity),
           children,
         };
@@ -1371,8 +1393,9 @@ export function GraphWorkspace({
     entities,
     tombstones,
     showTombstones,
-    statusByPath,
+    trafficByPath,
     hiddenStatusSet,
+    hiddenByteRange,
   ]);
 
   const positions = useMemo(() => {
@@ -1539,9 +1562,8 @@ export function GraphWorkspace({
           subtitle: `root domain · ${subdomains} subdomain${
             subdomains === 1 ? '' : 's'
           } · ${services} service${services === 1 ? '' : 's'}`,
-          onDoubleClick: autoShowAll
-            ? undefined
-            : () => {
+          onDoubleClick: interactive
+            ? () => {
                 const adding = !selectedRoots.has(entity.id);
                 toggleRoot(entity.id);
                 setDomainsOpen(true);
@@ -1551,7 +1573,8 @@ export function GraphWorkspace({
                   else next.delete(entity.id);
                   return next;
                 });
-              },
+              }
+            : undefined,
           onSelect: interactive ? () => onSelect(entity.id) : undefined,
         },
         selected: entity.id === selectedId,

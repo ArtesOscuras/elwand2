@@ -105,7 +105,7 @@ def latest_statuses(session_dir: Path) -> dict:
         with _connect(path) as connection:
             rows = connection.execute(
                 """
-                SELECT e.host, e.path, e.status, e.ts
+                SELECT e.host, e.path, e.status, e.resp_len, e.ts
                 FROM exchanges e
                 JOIN (
                     SELECT host, path, MAX(rowid) AS rid
@@ -120,7 +120,13 @@ def latest_statuses(session_dir: Path) -> dict:
         return {"items": []}
     return {
         "items": [
-            {"host": row[0], "path": row[1], "status": row[2], "ts": row[3]}
+            {
+                "host": row[0],
+                "path": row[1],
+                "status": row[2],
+                "resp_len": row[3],
+                "ts": row[4],
+            }
             for row in rows
         ]
     }

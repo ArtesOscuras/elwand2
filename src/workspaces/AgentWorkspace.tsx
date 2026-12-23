@@ -121,6 +121,7 @@ export function AgentWorkspace({
   tombstones,
   showTombstones,
   hiddenStatusCodes,
+  hiddenSizeRange,
   sessionOrigin,
   graphOpen,
   endpointFocusEnabled,
@@ -144,6 +145,7 @@ export function AgentWorkspace({
   tombstones?: Set<string>;
   showTombstones?: boolean;
   hiddenStatusCodes?: number[];
+  hiddenSizeRange?: string;
   sessionOrigin?: string | null;
   graphOpen: boolean;
   endpointFocusEnabled: boolean;
@@ -951,6 +953,7 @@ export function AgentWorkspace({
           tombstones={tombstones}
           showTombstones={showTombstones}
           hiddenStatusCodes={hiddenStatusCodes}
+          hiddenSizeRange={hiddenSizeRange}
           sessionOrigin={sessionOrigin}
           selectedId={selectedId}
           endpointFocusEnabled={endpointFocusEnabled}

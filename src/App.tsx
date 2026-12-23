@@ -84,7 +84,8 @@ const WORKSPACE_IDS: WorkspaceId[] = [
 ];
 const SCHEME_KEY = 'nice-elwand-scheme';
 const TEXT_SCALE_KEY = 'nice-elwand-text-scale';
-const GRAPH_HIDDEN_STATUS_KEY = 'nice-elwand-graph-hidden-status';
+const GRAPH_HIDDEN_STATUS_KEY = 'nice-elwand-graph-hidden-status-v2';
+const GRAPH_HIDDEN_SIZE_KEY = 'nice-elwand-graph-hidden-size-v1';
 const TEXT_SCALE_MIN = 0.85;
 const TEXT_SCALE_MAX = 1.4;
 const TEXT_SCALE_STEP = 0.05;
@@ -116,9 +117,9 @@ function schemeFromStorage(): SchemeId {
 function hiddenStatusFromStorage(): number[] {
   try {
     const raw = window.localStorage.getItem(GRAPH_HIDDEN_STATUS_KEY);
-    if (!raw) return [];
+    if (!raw) return [404];
     const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return [];
+    if (!Array.isArray(parsed)) return [404];
     const codes = parsed
       .map((value) => Number(value))
       .filter(
@@ -126,7 +127,15 @@ function hiddenStatusFromStorage(): number[] {
       );
     return [...new Set(codes)];
   } catch {
-    return [];
+    return [404];
+  }
+}
+
+function hiddenSizeFromStorage(): string {
+  try {
+    return window.localStorage.getItem(GRAPH_HIDDEN_SIZE_KEY) ?? '';
+  } catch {
+    return '';
   }
 }
 
@@ -238,6 +247,9 @@ export default function App() {
   const [showTombstones, setShowTombstones] = useState(false);
   const [hiddenStatusCodes, setHiddenStatusCodes] = useState<number[]>(
     hiddenStatusFromStorage,
+  );
+  const [hiddenSizeRange, setHiddenSizeRange] = useState<string>(
+    hiddenSizeFromStorage,
   );
   const [agentRunning, setAgentRunning] = useState(false);
   const [contextPct, setContextPct] = useState<number | null>(null);
@@ -427,6 +439,10 @@ export default function App() {
       JSON.stringify(hiddenStatusCodes),
     );
   }, [hiddenStatusCodes]);
+
+  useEffect(() => {
+    window.localStorage.setItem(GRAPH_HIDDEN_SIZE_KEY, hiddenSizeRange);
+  }, [hiddenSizeRange]);
 
   useEffect(() => {
     if (window.location.hash.replace('#', '') !== workspace) {
@@ -1170,6 +1186,8 @@ export default function App() {
         onToggleTombstones={() => setShowTombstones((value) => !value)}
         hiddenStatusCodes={hiddenStatusCodes}
         onHiddenStatusCodesChange={setHiddenStatusCodes}
+        hiddenSizeRange={hiddenSizeRange}
+        onHiddenSizeRangeChange={setHiddenSizeRange}
         agentRunning={agentRunning}
         textScale={textScale}
         onTextScaleUp={() => setTextScale((value) => clampTextScale(value + TEXT_SCALE_STEP))}
@@ -1225,6 +1243,7 @@ export default function App() {
                   tombstones={tombstoneIds}
                   showTombstones={showTombstones}
                   hiddenStatusCodes={hiddenStatusCodes}
+                  hiddenSizeRange={hiddenSizeRange}
                   sessionOrigin={bundle.meta.graphOrigin ?? null}
                   graphOpen={agentGraphOpen}
                   endpointFocusEnabled={agentEndpointFocus}
@@ -1331,6 +1350,7 @@ export default function App() {
                     tombstones={tombstoneIds}
                     showTombstones={showTombstones}
                     hiddenStatusCodes={hiddenStatusCodes}
+                    hiddenSizeRange={hiddenSizeRange}
                   />
                 ) : (
                   graphView === 'social' ? (
