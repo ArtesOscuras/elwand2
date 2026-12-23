@@ -10,6 +10,7 @@ import {
 import { sendRepeaterRequest, type RepeaterResponse } from '../../api/requests';
 import type { RequestFocusTarget } from '../../types';
 import { Button } from '../ui/primitives';
+import { httpStatusTone } from '../../lib/httpStatus';
 
 function fmtTime(ts: number): string {
   try {
@@ -28,13 +29,6 @@ function fmtBytes(value: number): string {
   if (value < 1024) return `${value} B`;
   if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KB`;
   return `${(value / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-function statusTone(status: number | null): string {
-  if (status == null) return 'err';
-  if (status < 300) return 'ok';
-  if (status < 400) return 'warn';
-  return 'err';
 }
 
 function formatHeaders(headers: [string, string][]): string {
@@ -609,7 +603,7 @@ export function RequestsTool({
                         {item.path}
                       </span>
                       <span
-                        className={`requests-history__status is-${statusTone(
+                        className={`requests-history__status is-${httpStatusTone(
                           item.status,
                         )}`}
                       >
@@ -675,7 +669,7 @@ export function RequestsTool({
                                 <span>Response</span>
                                 {historyDetail.status != null ? (
                                   <span
-                                    className={`requests-history__status is-${statusTone(
+                                    className={`requests-history__status is-${httpStatusTone(
                                       historyDetail.status,
                                     )}`}
                                   >

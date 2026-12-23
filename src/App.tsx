@@ -116,9 +116,9 @@ function schemeFromStorage(): SchemeId {
 function hiddenStatusFromStorage(): number[] {
   try {
     const raw = window.localStorage.getItem(GRAPH_HIDDEN_STATUS_KEY);
-    if (!raw) return [404];
+    if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return [404];
+    if (!Array.isArray(parsed)) return [];
     const codes = parsed
       .map((value) => Number(value))
       .filter(
@@ -126,7 +126,7 @@ function hiddenStatusFromStorage(): number[] {
       );
     return [...new Set(codes)];
   } catch {
-    return [404];
+    return [];
   }
 }
 
@@ -1228,6 +1228,25 @@ export default function App() {
                   sessionOrigin={bundle.meta.graphOrigin ?? null}
                   graphOpen={agentGraphOpen}
                   endpointFocusEnabled={agentEndpointFocus}
+                  selectedId={selectedId}
+                  onSelectEntity={(id, virtualEntity) => {
+                    setSelectedId(id);
+                    setSelectedVirtualEntity(virtualEntity ?? null);
+                  }}
+                  onEditEntity={(id) => {
+                    const entity = bundle.entities.find(
+                      (item) => item.id === id,
+                    );
+                    if (!entity) return;
+                    setSelectedId(id);
+                    if (canEditEntity(entity)) {
+                      setGraphEditEntity(entity);
+                    } else {
+                      window.alert(
+                        'Editing is not supported for this object yet.',
+                      );
+                    }
+                  }}
                   onRefresh={() => {
                     void refreshBundle(bundle.meta.id, false);
                   }}

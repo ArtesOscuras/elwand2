@@ -34,6 +34,7 @@ import type { SessionMeta, SessionStats } from '../../data/types';
 import { USER_TOOLS } from '../../console/tools';
 import { loadTrafficHistory, type TrafficExchange } from '../../api/traffic';
 import { Button, SectionLabel, StatusDot, Tag } from '../ui/primitives';
+import { httpStatusTone } from '../../lib/httpStatus';
 
 function downloadFile(file: WorkspaceFile) {
   const blob = new Blob([file.content], { type: 'text/plain;charset=utf-8' });
@@ -190,13 +191,6 @@ function historyBytes(value: number): string {
   if (value < 1024) return `${value} B`;
   if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KB`;
   return `${(value / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-function historyTone(status: number | null): string {
-  if (status == null) return 'err';
-  if (status < 300) return 'ok';
-  if (status < 400) return 'warn';
-  return 'err';
 }
 
 export function Inspector({
@@ -968,7 +962,7 @@ export function Inspector({
                             {item.method}
                           </span>
                           <span
-                            className={`inspector-history__status is-${historyTone(
+                            className={`inspector-history__status is-${httpStatusTone(
                               item.status,
                             )}`}
                           >

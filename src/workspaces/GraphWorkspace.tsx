@@ -415,6 +415,7 @@ export function GraphWorkspace({
   showTombstones,
   hiddenStatusCodes,
   readOnly = false,
+  embedded = false,
   autoFocusEnabled = true,
   persistStateKey,
 }: {
@@ -430,6 +431,7 @@ export function GraphWorkspace({
   showTombstones?: boolean;
   hiddenStatusCodes?: number[];
   readOnly?: boolean;
+  embedded?: boolean;
   autoFocusEnabled?: boolean;
   persistStateKey?: string;
 }) {
@@ -438,6 +440,9 @@ export function GraphWorkspace({
   const [stored] = useState<StoredGraphState>(() =>
     usesPersistence ? loadGraphState(storageKey) : {},
   );
+  const autoShowAll = readOnly || embedded;
+  const interactive = !readOnly;
+  const restoreStoredViewport = !autoShowAll && Boolean(stored.viewport);
   const [visibleKinds, setVisibleKinds] = useState<Set<EntityKind>>(
     () => new Set(stored.visibleKinds ?? DEFAULT_KINDS),
   );
@@ -473,19 +478,19 @@ export function GraphWorkspace({
     entityId: string;
   } | null>(() => stored.selectedEndpoint ?? null);
   const [focusedRoute, setFocusedRoute] = useState<FocusedRouteState | null>(
-    () => stored.focusedRoute ?? null,
+    () => (autoShowAll ? null : stored.focusedRoute ?? null),
   );
   const focusedRouteActive =
-    readOnly && autoFocusEnabled ? focusedRoute : null;
-  const skipInitialReadOnlyFitRef = useRef(Boolean(readOnly && stored.viewport));
+    autoShowAll && autoFocusEnabled ? focusedRoute : null;
+  const skipInitialReadOnlyFitRef = useRef(Boolean(autoShowAll && restoreStoredViewport));
   const [fileViewer, setFileViewer] = useState<{
     host: string;
     path: string;
     url: string;
   } | null>(null);
   const resizeRef = useRef<{ startX: number; startWidth: number } | null>(null);
-  const [viewport, setViewport] = useState<Viewport | null>(
-    stored.viewport ?? null,
+  const [viewport, setViewport] = useState<Viewport | null>(() =>
+    autoShowAll ? null : stored.viewport ?? null,
   );
   const [nodeSizes, setNodeSizes] = useState<
     Record<string, { width: number; height: number }>
@@ -548,13 +553,14 @@ export function GraphWorkspace({
       expandedHosts: [...expandedHosts],
       domainsOpen,
       machinesOpen,
-      viewport: viewport ?? undefined,
+      viewport: autoShowAll ? undefined : viewport ?? undefined,
       panelWidth,
-      focusedRoute,
+      focusedRoute: autoShowAll ? null : focusedRoute,
       selectedEndpoint,
     });
   }, [
     usesPersistence,
+    autoShowAll,
     storageKey,
     visibleKinds,
     selectedRoots,
@@ -573,11 +579,11 @@ export function GraphWorkspace({
   ]);
 
   useEffect(() => {
-    if (readOnly || !selectedEndpoint) return;
+    if (!interactive || !selectedEndpoint) return;
     if (selectedEndpoint.entityId !== selectedId) {
       setSelectedEndpoint(null);
     }
-  }, [readOnly, selectedId, selectedEndpoint]);
+  }, [interactive, selectedId, selectedEndpoint]);
 
   useEffect(() => {
     const move = (event: PointerEvent) => {
@@ -652,7 +658,7 @@ export function GraphWorkspace({
     const validMachines = new Set(
       entities.filter((entity) => entity.kind === 'machine').map((entity) => entity.id),
     );
-    if (readOnly) {
+    if (autoShowAll) {
       if (focusedRouteActive) {
         const nextRoots = new Set<string>();
         if (
@@ -713,7 +719,7 @@ export function GraphWorkspace({
       const next = new Set([...previous].filter((id) => validDomains.has(id)));
       return next.size === previous.size ? previous : next;
     });
-  }, [entities, hiddenRootIds, readOnly, autoFocusEnabled, focusedRoute]);
+  }, [entities, hiddenRootIds, autoShowAll, autoFocusEnabled, focusedRoute]);
 
   const rootDomains = useMemo(() => {
     const ids = new Set(entities.map((entity) => entity.id));
@@ -1533,7 +1539,7 @@ export function GraphWorkspace({
           subtitle: `root domain · ${subdomains} subdomain${
             subdomains === 1 ? '' : 's'
           } · ${services} service${services === 1 ? '' : 's'}`,
-          onDoubleClick: readOnly
+          onDoubleClick: autoShowAll
             ? undefined
             : () => {
                 const adding = !selectedRoots.has(entity.id);
@@ -1546,7 +1552,7 @@ export function GraphWorkspace({
                   return next;
                 });
               },
-          onSelect: readOnly ? undefined : () => onSelect(entity.id),
+          onSelect: interactive ? () => onSelect(entity.id) : undefined,
         },
         selected: entity.id === selectedId,
       };
@@ -1581,30 +1587,32 @@ export function GraphWorkspace({
               selected: host.id === selectedId,
             })),
           })),
-          readOnly,
-          onToggle: readOnly ? () => {} : () => toggleMachineExpanded(group.ip),
-          onToggleService: readOnly
-            ? () => {}
-            : (key: string) => toggleServiceExpanded(key),
-          onSelect: readOnly
-            ? undefined
-            : () => {
+          readOnly: !interactive,
+          onToggle: interactive
+            ? () => toggleMachineExpanded(group.ip)
+            : () => {},
+          onToggleService: interactive
+            ? (key: string) => toggleServiceExpanded(key)
+            : () => {},
+          onSelect: interactive
+            ? () => {
                 if (machineEntity) {
                   onSelect(machineEntity.id);
                   return;
                 }
                 const firstHost = group.hostIds.values().next().value;
                 if (firstHost) onSelect(firstHost);
-              },
-          onSelectHost: readOnly
-            ? () => {}
-            : (hostId: string) => {
+              }
+            : undefined,
+          onSelectHost: interactive
+            ? (hostId: string) => {
                 setSelectedEndpoint(null);
                 onSelect(hostId);
-              },
-          onToggleEndpoints: readOnly
-            ? () => {}
-            : (hostId: string) => toggleHostEndpoints(hostId),
+              }
+            : () => {},
+          onToggleEndpoints: interactive
+            ? (hostId: string) => toggleHostEndpoints(hostId)
+            : () => {},
         },
         selected: Boolean(
           selectedId &&
@@ -1643,7 +1651,7 @@ export function GraphWorkspace({
           hot: node.hot,
           file: node.children.length === 0 && looksLikeFile(node.path),
           onOpenFile:
-            !readOnly && node.children.length === 0 && looksLikeFile(node.path)
+            interactive && node.children.length === 0 && looksLikeFile(node.path)
               ? () =>
                   setFileViewer({
                     host: tree.hostName,
@@ -1651,7 +1659,7 @@ export function GraphWorkspace({
                     url: node.url,
                   })
               : undefined,
-          onSelect: readOnly
+          onSelect: !interactive
             ? undefined
             : () =>
                 selectEndpointNode(node.id, {
@@ -1686,7 +1694,7 @@ export function GraphWorkspace({
   ]);
 
   useEffect(() => {
-    if (!readOnly || !instance) return;
+    if (!autoShowAll || !instance) return;
     if (skipInitialReadOnlyFitRef.current) {
       skipInitialReadOnlyFitRef.current = false;
       return;
@@ -1696,7 +1704,7 @@ export function GraphWorkspace({
     }, 90);
     return () => window.clearTimeout(timer);
   }, [
-    readOnly,
+    autoShowAll,
     instance,
     entities.length,
     graphRoots.length,
@@ -1705,14 +1713,14 @@ export function GraphWorkspace({
   ]);
 
   useEffect(() => {
-    if (!readOnly || autoFocusEnabled) return;
+    if (!autoShowAll || autoFocusEnabled) return;
     setFocusedRoute(null);
     setExpandedRoots(new Set());
     setExpandedMachines(new Set());
     setExpandedServices(new Set());
     setExpandedHosts(new Set());
     setSelectedEndpoint(null);
-  }, [autoFocusEnabled, readOnly]);
+  }, [autoFocusEnabled, autoShowAll]);
 
   const edges = useMemo<Edge[]>(() => {
     const rootIds = new Set(graphRoots.map((root) => root.id));
@@ -1965,7 +1973,7 @@ export function GraphWorkspace({
       Math.max(instance.getViewport().zoom, 1),
     );
     setSelectedEndpoint(null);
-    if (readOnly) {
+    if (autoShowAll) {
       setExpandedRoots(new Set());
       setExpandedMachines(new Set());
       setExpandedServices(new Set());
@@ -2096,7 +2104,7 @@ export function GraphWorkspace({
     }
 
     if (rootEntity) {
-      if (readOnly) {
+      if (autoShowAll) {
         setFocusedRoute({
           rootId: rootEntity.id,
           subdomainId: null,
@@ -2181,7 +2189,7 @@ export function GraphWorkspace({
         : '';
     const groupIp = ip || (host ? 'unassigned' : '');
     const serviceKeys = new Set<string>();
-    if (readOnly && (endpointService || service) && groupIp) {
+    if (autoShowAll && (endpointService || service) && groupIp) {
       const targetService = endpointService || service;
       if (targetService) {
         const portLabel =
@@ -2218,7 +2226,7 @@ export function GraphWorkspace({
       }
     }
 
-    if (readOnly) {
+    if (autoShowAll) {
       setFocusedRoute({
         rootId: root?.id ?? null,
         subdomainId: host?.id ?? null,
@@ -2321,7 +2329,7 @@ export function GraphWorkspace({
   return (
     <div
       ref={graphPointerRef}
-      className={`graph${readOnly ? ' is-readonly' : ''}`}
+      className={`graph${readOnly ? ' is-readonly' : ''}${embedded ? ' is-embedded' : ''}`}
     >
       <div className="graph__canvas">
         <ReactFlow
@@ -2330,7 +2338,7 @@ export function GraphWorkspace({
           nodeTypes={nodeTypes}
           onInit={(flow) => {
             setInstance(flow);
-            if (stored.viewport) {
+            if (restoreStoredViewport && stored.viewport) {
               window.setTimeout(
                 () => flow.setViewport(stored.viewport!, { duration: 0 }),
                 0,
@@ -2343,7 +2351,7 @@ export function GraphWorkspace({
             onInteractionChange?.(false);
           }}
           onNodeClick={(_, node) => {
-            if (readOnly) return;
+            if (!interactive) return;
             if (node.type === 'endpoint') {
               selectEndpointNode(node.id, node.data as EndpointNodeData);
               return;
@@ -2382,14 +2390,14 @@ export function GraphWorkspace({
             }
             if (next) setNodeSizes(next);
           }}
-          fitView={!stored.viewport}
+          fitView={!restoreStoredViewport}
           fitViewOptions={{ padding: 0.16 }}
           minZoom={0.2}
           maxZoom={1.8}
           proOptions={{ hideAttribution: true }}
           nodesDraggable={false}
           nodesConnectable={false}
-          elementsSelectable={!readOnly}
+          elementsSelectable={interactive}
         >
           <Background variant={BackgroundVariant.Dots} gap={26} size={1} color={graphColors.dots} />
           <MiniMap
@@ -2408,9 +2416,9 @@ export function GraphWorkspace({
         {!hasSelection ? (
           <div className="graph__empty">
             <Globe2 size={26} strokeWidth={1.3} />
-            <strong>{readOnly ? 'No network objects yet' : 'No root domain or machine selected'}</strong>
+            <strong>{autoShowAll ? 'No network objects yet' : 'No root domain or machine selected'}</strong>
             <span>
-              {readOnly
+              {autoShowAll
                 ? 'Network activity discovered by the model will appear here.'
                 : 'Open Domains or Machines in the left panel and tick what you want to display.'}
             </span>

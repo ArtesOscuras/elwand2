@@ -586,7 +586,10 @@ export function AgentActivityPanel({
   showTombstones,
   hiddenStatusCodes,
   sessionOrigin,
+  selectedId,
   endpointFocusEnabled,
+  onSelect,
+  onEditEntity,
   graphEvent,
   onRefresh,
 }: {
@@ -598,7 +601,10 @@ export function AgentActivityPanel({
   showTombstones?: boolean;
   hiddenStatusCodes?: number[];
   sessionOrigin?: string | null;
+  selectedId: string | null;
   endpointFocusEnabled: boolean;
+  onSelect: (id: string, entity?: Entity) => void;
+  onEditEntity: (id: string) => void;
   graphEvent?: AgentGraphEvent | null;
   onRefresh?: () => void;
 }) {
@@ -868,13 +874,13 @@ export function AgentActivityPanel({
         </div>
         {view === 'network' ? (
           <GraphWorkspace
-            readOnly
+            embedded
             key={`activity-network:${sessionId}`}
             scheme={scheme}
             sessionId={sessionId}
             entities={entities}
-            selectedId={null}
-            onSelect={() => {}}
+            selectedId={selectedId}
+            onSelect={onSelect}
             tombstones={tombstones}
             showTombstones={showTombstones}
             hiddenStatusCodes={hiddenStatusCodes}
@@ -885,15 +891,15 @@ export function AgentActivityPanel({
           />
         ) : (
           <SocialGraph
-            readOnly
+            embedded
             key={`activity-social:${sessionId}`}
             entities={entities}
             sessionId={sessionId}
-            selectedId={null}
+            selectedId={selectedId}
             depth={0}
             onDepthChange={() => {}}
-            onSelect={() => {}}
-            onEditEntity={() => {}}
+            onSelect={(id) => onSelect(id)}
+            onEditEntity={onEditEntity}
             sessionOrigin={sessionOrigin}
             scheme={scheme}
             persistStateKey={`nice-elwand-agent-social-graph-v1:${sessionId}`}

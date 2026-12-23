@@ -7,6 +7,7 @@ import {
   type TrafficExchange,
 } from '../api/traffic';
 import { Button } from '../components/ui/primitives';
+import { httpStatusTone } from '../lib/httpStatus';
 
 function fmtBytes(value: number): string {
   if (!value) return '—';
@@ -25,13 +26,6 @@ function fmtTime(ts: number): string {
   } catch {
     return '—';
   }
-}
-
-function statusTone(status: number | null): string {
-  if (status == null) return 'err';
-  if (status < 300) return 'ok';
-  if (status < 400) return 'warn';
-  return 'err';
 }
 
 function BodyView({ title, body }: { title: string; body: TrafficDetail['req_body'] }) {
@@ -227,7 +221,7 @@ export function TrafficWorkspace({
                 <strong>{item.host}</strong>
                 <span>{item.path}</span>
               </span>
-              <span className={`traffic-row__status traffic-row__status--${statusTone(item.status)}`}>
+              <span className={`traffic-row__status traffic-row__status--${httpStatusTone(item.status)}`}>
                 {item.status ?? 'ERR'}
               </span>
               <span className="traffic-row__size">{fmtBytes(item.resp_len)}</span>
@@ -250,7 +244,7 @@ export function TrafficWorkspace({
                   <div className="eyebrow">{detail.method}</div>
                   <div className="traffic-detail__url">{detail.url}</div>
                 </div>
-                <span className={`traffic-detail__status traffic-row__status--${statusTone(detail.status)}`}>
+                <span className={`traffic-detail__status traffic-row__status--${httpStatusTone(detail.status)}`}>
                   {detail.status ?? 'ERR'}
                 </span>
               </div>

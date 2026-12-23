@@ -364,6 +364,7 @@ export function SocialGraph({
   sessionOrigin,
   scheme,
   readOnly = false,
+  embedded = false,
   persistStateKey,
 }: {
   entities: Entity[];
@@ -378,6 +379,7 @@ export function SocialGraph({
   sessionOrigin?: string | null;
   scheme: SchemeId;
   readOnly?: boolean;
+  embedded?: boolean;
   persistStateKey?: string;
 }) {
   const storageKey = persistStateKey ?? SOCIAL_GRAPH_KEY(sessionId);
@@ -386,6 +388,8 @@ export function SocialGraph({
     () => (usesPersistence ? loadStored(storageKey) : {}),
     [storageKey, usesPersistence],
   );
+  const autoShowAll = readOnly || embedded;
+  const restoreStoredViewport = !autoShowAll && Boolean(stored.viewport);
   const [visibleClasses, setVisibleClasses] = useState<Set<string>>(
     () => new Set(stored.visible ?? DEFAULT_VISIBLE),
   );
@@ -409,7 +413,7 @@ export function SocialGraph({
   const appliedSessionOriginRef = useRef<string>('');
   const previousSessionRef = useRef(sessionId);
   const viewportRef = useRef<{ x: number; y: number; zoom: number } | null>(
-    stored.viewport ?? null,
+    restoreStoredViewport ? stored.viewport ?? null : null,
   );
   const firstLayoutRef = useRef(true);
   const instanceRef = useRef<ReactFlowInstance | null>(null);
@@ -419,7 +423,9 @@ export function SocialGraph({
     Record<string, { width: number; height: number }>
   >({});
   const dragRef = useRef<{ startX: number; startWidth: number } | null>(null);
-  const skipInitialReadOnlyFitRef = useRef(Boolean(readOnly && stored.viewport));
+  const skipInitialReadOnlyFitRef = useRef(
+    Boolean(autoShowAll && restoreStoredViewport),
+  );
 
   useEffect(() => {
     if (previousSessionRef.current === sessionId) return;
@@ -985,7 +991,7 @@ export function SocialGraph({
   }, [graph, graphEntities, origin]);
 
   useEffect(() => {
-    if (!readOnly || !instance) return;
+    if (!autoShowAll || !instance) return;
     if (skipInitialReadOnlyFitRef.current) {
       skipInitialReadOnlyFitRef.current = false;
       return;
@@ -994,7 +1000,7 @@ export function SocialGraph({
       instance.fitView({ padding: 0.22, duration: 200 });
     }, 100);
     return () => window.clearTimeout(timer);
-  }, [readOnly, instance, autoPositions]);
+  }, [autoShowAll, instance, autoPositions]);
 
   const positions = useMemo(() => {
     const merged = new Map(autoPositions);
@@ -1249,7 +1255,9 @@ export function SocialGraph({
   return (
     <div
       ref={graphPointerRef}
-      className={`graph social-graph${readOnly ? ' is-readonly' : ''}`}
+      className={`graph social-graph${readOnly ? ' is-readonly' : ''}${
+        embedded ? ' is-embedded' : ''
+      }`}
     >
       <div className="graph__canvas">
         <ReactFlow
@@ -1316,7 +1324,7 @@ export function SocialGraph({
                   socialOpen,
                   originId,
                   positions: manualPositions,
-                  viewport: nextViewport,
+                  viewport: autoShowAll ? undefined : nextViewport,
                 }),
               );
             } catch {
@@ -1330,7 +1338,7 @@ export function SocialGraph({
             if (entityId) onEditEntity(entityId);
           }}
           zoomOnDoubleClick={false}
-          fitView={!stored.viewport}
+          fitView={!restoreStoredViewport}
           fitViewOptions={{ padding: 0.22 }}
           minZoom={0.15}
           maxZoom={1.8}

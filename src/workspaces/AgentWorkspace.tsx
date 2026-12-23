@@ -124,6 +124,9 @@ export function AgentWorkspace({
   sessionOrigin,
   graphOpen,
   endpointFocusEnabled,
+  selectedId,
+  onSelectEntity,
+  onEditEntity,
   onRefresh,
 }: {
   onRunningChange: (running: boolean) => void;
@@ -144,6 +147,9 @@ export function AgentWorkspace({
   sessionOrigin?: string | null;
   graphOpen: boolean;
   endpointFocusEnabled: boolean;
+  selectedId: string | null;
+  onSelectEntity: (id: string, entity?: Entity) => void;
+  onEditEntity: (id: string) => void;
   onRefresh?: () => void;
 }) {
   const [items, setItems] = useState<ChatItem[]>(initialItems);
@@ -544,12 +550,14 @@ export function AgentWorkspace({
       if (event.type === 'turn_end') {
         finishStreaming();
         setBusy(false);
+        setGraphEvent(null);
         onTurnEndRef.current?.();
         return;
       }
       if (event.type === 'turn_error') {
         finishStreaming();
         setBusy(false);
+        setGraphEvent(null);
         setItems((prev) => [
           ...prev,
           {
@@ -567,6 +575,7 @@ export function AgentWorkspace({
       if (event.type === 'turn_stopped') {
         finishStreaming();
         setBusy(false);
+        setGraphEvent(null);
         setItems((prev) => [
           ...prev,
           {
@@ -604,6 +613,7 @@ export function AgentWorkspace({
       }
       if (event.type === 'compaction_end') {
         setCompacting(false);
+        setGraphEvent(null);
         if (event.ok) clearProfileWarning();
         const message =
           event.message ||
@@ -942,7 +952,10 @@ export function AgentWorkspace({
           showTombstones={showTombstones}
           hiddenStatusCodes={hiddenStatusCodes}
           sessionOrigin={sessionOrigin}
+          selectedId={selectedId}
           endpointFocusEnabled={endpointFocusEnabled}
+          onSelect={onSelectEntity}
+          onEditEntity={onEditEntity}
           graphEvent={graphEvent}
           onRefresh={onRefresh}
         />

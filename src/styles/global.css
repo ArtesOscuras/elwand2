@@ -2183,15 +2183,18 @@ button.chip {
   white-space: nowrap;
 }
 
-.graph.is-readonly .graph__overlay {
+.graph.is-readonly .graph__overlay,
+.graph.is-embedded .graph__overlay {
   display: none;
 }
 
-.graph.is-readonly .social-tools {
+.graph.is-readonly .social-tools,
+.graph.is-embedded .social-tools {
   display: none;
 }
 
-.graph.is-readonly .social-graph__legend {
+.graph.is-readonly .social-graph__legend,
+.graph.is-embedded .social-graph__legend {
   display: none;
 }
 
@@ -7017,7 +7020,11 @@ body[data-scheme='light'] .react-flow__minimap-mask {
 }
 
 .traffic-row__status--ok {
-  color: var(--live);
+  color: var(--text);
+}
+
+.traffic-row__status--muted {
+  color: var(--text-muted);
 }
 
 .traffic-row__status--warn {
@@ -8091,6 +8098,10 @@ body[data-scheme='light'] .react-flow__minimap-mask {
   color: var(--text);
 }
 
+.inspector-history__status.is-muted {
+  color: var(--text-muted);
+}
+
 .inspector-history__status.is-warn {
   color: var(--warn);
 }
@@ -8290,6 +8301,10 @@ body[data-scheme='light'] .react-flow__minimap-mask {
 
 .requests-history__status.is-ok {
   color: var(--text);
+}
+
+.requests-history__status.is-muted {
+  color: var(--text-muted);
 }
 
 .requests-history__status.is-warn {
