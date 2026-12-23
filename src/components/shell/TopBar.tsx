@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  Check,
   ChevronDown,
   Crosshair,
   Eye,
@@ -51,7 +52,11 @@ export function TopBar({
   contextPct,
   modelLabel = 'live',
   onScheme,
-  onOpenSessions,
+  sessions,
+  activeSessionId,
+  sessionBusy,
+  sessionError,
+  onActivateSession,
   onToggleInspector,
   onToggleTerminal,
   inspectorOpen,
@@ -84,7 +89,11 @@ export function TopBar({
   contextPct?: number;
   modelLabel?: string;
   onScheme: (scheme: SchemeId) => void;
-  onOpenSessions: () => void;
+  sessions: SessionMeta[];
+  activeSessionId: string | null;
+  sessionBusy: boolean;
+  sessionError: string | null;
+  onActivateSession: (id: string) => void;
   onToggleInspector: () => void;
   onToggleTerminal: () => void;
   inspectorOpen: boolean;
@@ -107,11 +116,13 @@ export function TopBar({
 }) {
   const clock = useClock();
   const [graphMenuOpen, setGraphMenuOpen] = useState(false);
+  const [sessionMenuOpen, setSessionMenuOpen] = useState(false);
   const [codesText, setCodesText] = useState(
     hiddenStatusCodes.join(', '),
   );
   const [sizeText, setSizeText] = useState(hiddenSizeRange);
   const graphMenuRef = useRef<HTMLDivElement | null>(null);
+  const sessionMenuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!graphMenuOpen) return;
@@ -122,8 +133,10 @@ export function TopBar({
   useEffect(() => {
     if (!graphMenuOpen) return;
     const onPointerDown = (event: MouseEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (target && !target.closest('.topbar-menu')) setGraphMenuOpen(false);
+      const target = event.target as Node | null;
+      if (target && !graphMenuRef.current?.contains(target)) {
+        setGraphMenuOpen(false);
+      }
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setGraphMenuOpen(false);
@@ -135,6 +148,25 @@ export function TopBar({
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [graphMenuOpen]);
+
+  useEffect(() => {
+    if (!sessionMenuOpen) return;
+    const onPointerDown = (event: MouseEvent) => {
+      const target = event.target as Node | null;
+      if (target && !sessionMenuRef.current?.contains(target)) {
+        setSessionMenuOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setSessionMenuOpen(false);
+    };
+    window.addEventListener('mousedown', onPointerDown, true);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('mousedown', onPointerDown, true);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [sessionMenuOpen]);
 
   const commitCodes = () => {
     const codes = codesText
@@ -222,14 +254,73 @@ export function TopBar({
           </div>
         ) : (
           <>
-            <button
-              type="button"
-              className="chip chip--session"
-              title={`${meta.id} · open sessions`}
-              onClick={onOpenSessions}
-            >
-              SESSION <strong>{meta.name.toUpperCase()}</strong>
-            </button>
+            <div className="topbar-menu session-menu" ref={sessionMenuRef}>
+              <button
+                type="button"
+                className={`chip chip--session${
+                  sessionMenuOpen ? ' is-open' : ''
+                }`}
+                title={`${meta.id} · switch session`}
+                aria-haspopup="menu"
+                aria-expanded={sessionMenuOpen}
+                onClick={() => {
+                  setGraphMenuOpen(false);
+                  setSessionMenuOpen((value) => !value);
+                }}
+              >
+                SESSION <strong>{meta.name.toUpperCase()}</strong>
+                <ChevronDown size={10} className="topbar-menu__caret" />
+              </button>
+              {sessionMenuOpen ? (
+                <div
+                  className="topbar-popover session-menu__popover"
+                  role="menu"
+                  aria-label="Sessions"
+                >
+                  <div className="session-menu__list">
+                    {sessions.length ? (
+                      sessions.map((session) => {
+                        const active = session.id === activeSessionId;
+                        return (
+                          <button
+                            key={session.id}
+                            type="button"
+                            role="menuitemradio"
+                            aria-checked={active}
+                            className={`session-menu__item${
+                              active ? ' is-active' : ''
+                            }`}
+                            disabled={sessionBusy}
+                            title={session.name}
+                            onClick={() => {
+                              setSessionMenuOpen(false);
+                              if (!active) onActivateSession(session.id);
+                            }}
+                          >
+                            <span className="session-menu__body">
+                              <span className="session-menu__name">
+                                {session.name}
+                              </span>
+                              <span className="session-menu__meta">
+                                {session.target || session.id}
+                              </span>
+                            </span>
+                            {active ? <Check size={11} /> : null}
+                          </button>
+                        );
+                      })
+                    ) : (
+                      <div className="session-menu__empty">
+                        No sessions available.
+                      </div>
+                    )}
+                  </div>
+                  {sessionError ? (
+                    <div className="session-menu__error">{sessionError}</div>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
             {meta.target ? (
               <span className="chip chip--target">
                 TARGET <strong>{meta.target}</strong>
@@ -325,7 +416,10 @@ export function TopBar({
             aria-label="Graph visibility"
             aria-haspopup="dialog"
             aria-expanded={graphMenuOpen}
-            onClick={() => setGraphMenuOpen((value) => !value)}
+            onClick={() => {
+              setSessionMenuOpen(false);
+              setGraphMenuOpen((value) => !value);
+            }}
           >
             {showTombstones ? <Eye size={15} /> : <EyeOff size={15} />}
             <ChevronDown size={9} className="topbar-menu__caret" />

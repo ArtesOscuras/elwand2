@@ -164,7 +164,6 @@ button {
   align-items: center;
   gap: 18px;
   padding: 0 14px 0 0;
-  border-bottom: 1px solid var(--line);
   background: var(--frame-bg);
   backdrop-filter: blur(8px);
   z-index: 30;
@@ -180,17 +179,6 @@ button {
   border-right: 0;
   background: var(--brand-bg);
   min-width: var(--rail-w);
-}
-
-.brand::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 1px;
-  background: var(--brand-bg);
-  pointer-events: none;
 }
 
 .brand__mark {
@@ -323,8 +311,12 @@ button.chip {
   cursor: pointer;
 }
 
-.chip--session:hover {
-  border-color: var(--line-strong);
+.chip--session {
+  border-color: transparent;
+}
+
+.chip--session:hover,
+.chip--session.is-open {
   color: var(--text);
 }
 
@@ -443,6 +435,99 @@ button.chip {
   color: var(--text-muted);
   font-family: var(--font-mono);
   font-size: var(--fs-7-5);
+}
+
+.session-menu .topbar-popover {
+  left: 0;
+  right: auto;
+  width: 280px;
+  gap: 8px;
+  border: 0;
+  border-radius: 10px;
+}
+
+.session-menu__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 300px;
+  margin: 0 -4px;
+  overflow: auto;
+}
+
+.session-menu__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: var(--radius);
+  text-align: left;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: var(--fs-9);
+  transition: background 100ms, color 100ms;
+}
+
+.session-menu__item:hover:not(:disabled) {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.session-menu__item.is-active {
+  background: var(--surface-2);
+  color: var(--accent);
+}
+
+.session-menu__item:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.session-menu__body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.session-menu__name {
+  overflow: hidden;
+  color: var(--text);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.session-menu__item.is-active .session-menu__name {
+  color: var(--accent);
+}
+
+.session-menu__meta {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--fs-7-5);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.session-menu__item svg {
+  flex: none;
+  color: var(--accent);
+}
+
+.session-menu__empty,
+.session-menu__error {
+  padding: 4px 2px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--fs-8);
+}
+
+.session-menu__error {
+  color: var(--danger);
 }
 
 .context-meter {
@@ -631,7 +716,6 @@ button.chip {
   align-items: center;
   gap: 5px;
   padding: 12px 0 10px;
-  border-right: 1px solid var(--line);
   background: var(--frame-bg);
 }
 
@@ -1323,7 +1407,6 @@ button.chip {
 .console__prompt-wrap {
   position: relative;
   flex: none;
-  border-bottom: 1px solid var(--line);
   background: var(--surface);
 }
 

@@ -1171,7 +1171,13 @@ export default function App() {
         }
         modelLabel={bundle.source === 'live' ? agentMeta.model : 'simulated'}
         onScheme={setScheme}
-        onOpenSessions={() => setWorkspace('sessions')}
+        sessions={sessions}
+        activeSessionId={activeSessionId}
+        sessionBusy={sessionBusy}
+        sessionError={sessionError}
+        onActivateSession={(id) => {
+          void handleActivateSession(id);
+        }}
         onToggleInspector={() => setInspectorOpen((value) => !value)}
         onToggleTerminal={() => setTerminalOpen((value) => !value)}
         inspectorOpen={inspectorOpen}
