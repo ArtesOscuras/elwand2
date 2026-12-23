@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import type { Entity } from '../../types';
-import type { ToolBrowser } from '../../api/tools';
 import { subdomainsForDomain, visibleRootDomains } from '../../lib/domainUtils';
 
 type Values = Record<string, string | boolean>;
@@ -79,25 +78,19 @@ function TargetRow({
   );
 }
 
-export function WebrecorderForm({
+export function BrowserForm({
   values,
   setValue,
   entities,
-  browsers,
   running,
 }: {
   values: Values;
   setValue: (key: string, value: string | boolean) => void;
   entities: Entity[];
-  browsers: ToolBrowser[];
   running: boolean;
 }) {
   const target = String(values.target ?? '');
   const url = String(values.url ?? '');
-  const name = String(values.name ?? '');
-  const scope = String(values.scope ?? '');
-  const scopeEnabled = Boolean(values.scope_enabled);
-  const browser = String(values.browser ?? '');
 
   const machines = useMemo(
     () =>
@@ -221,60 +214,10 @@ export function WebrecorderForm({
             disabled={running}
             onChange={(event) => setValue('url', event.target.value)}
           />
-        </label>
-
-        <label className="tool-field">
-          <span className="tool-field__label">Navigation name</span>
-          <input
-            className="tool-input"
-            value={name}
-            placeholder="optional folder name"
-            disabled={running}
-            onChange={(event) => setValue('name', event.target.value)}
-          />
-        </label>
-
-        <label className="tool-field">
-          <span className="tool-field__label">Browser</span>
-          <select
-            className="tool-input"
-            value={browser}
-            disabled={running}
-            onChange={(event) => setValue('browser', event.target.value)}
-          >
-            {browsers.length === 0 ? (
-              <option value="">No Chromium browser found</option>
-            ) : null}
-            {browsers.map((item) => (
-              <option value={item.path} key={item.path}>
-                {item.label}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="tool-check">
-          <input
-            type="checkbox"
-            checked={scopeEnabled}
-            disabled={running}
-            onChange={(event) => {
-              setValue('scope_enabled', event.target.checked);
-              if (!event.target.checked) setValue('scope', '');
-            }}
-          />
-          Only capture matching domain
-        </label>
-
-        <label className="tool-field">
-          <span className="tool-field__label">Scope domain</span>
-          <input
-            className="tool-input"
-            value={scope}
-            placeholder="example.com"
-            disabled={running || !scopeEnabled}
-            onChange={(event) => setValue('scope', event.target.value)}
-          />
+          <span className="tool-field__help">
+            Opens or attaches to the shared Chromium window used by the Agent.
+            Leave URL empty to continue on the current page.
+          </span>
         </label>
       </div>
     </div>

@@ -85,7 +85,7 @@ class ConsoleService:
                     "ok": True,
                     "lines": [
                         _line(
-                            "Usage: use <scanner|port-inspector|fuzzer|webrecorder|"
+                            "Usage: use <scanner|port-inspector|fuzzer|browser|"
                             "nslookup|ping|tcpscan|udpscan|bannergrab|whatweb|"
                             "bruteforce|hashcat|dicma|wifioperator> ...",
                             "warn",
@@ -198,6 +198,7 @@ class ConsoleService:
             "bannergrab",
             "port-inspector",
             "whatweb",
+            "browser",
         }:
             return {
                 "ok": True,
@@ -210,7 +211,7 @@ class ConsoleService:
                 ],
             }
 
-        if not args:
+        if not args and tool != "browser":
             usage = {
                 "scanner": "Usage: use scanner ip <ip|id|domain> | use scanner <ip|id|domain>",
                 "tcpscan": "Usage: use tcpscan <ip|id|domain> | use tcpscan stop",
@@ -245,7 +246,7 @@ class ConsoleService:
                 return {"ok": True, "lines": [_line("Port must be 1-65535.", "err")]}
             args = [args[0], str(port)]
 
-        target = args[0]
+        target = args[0] if args else ""
         state.lock.acquire()
         try:
             if state.running:
@@ -274,7 +275,17 @@ class ConsoleService:
 
     @staticmethod
     def _initial_line(tool: str, target: str, args: list[str]) -> str:
+        if tool == "browser":
+            return f"Opening shared browser{f' at {target}' if target else ''}..."
         return f"{tool} started"
+
+    def _job_browser(self, state: ConsoleState, session_id: str, target: str = "") -> None:
+        from browser_bridge import run_shared_browser_session
+
+        def emit(text: str) -> None:
+            self._emit(state, text, "muted")
+
+        run_shared_browser_session(state, target, emit)
 
     def _run_job(self, session_id: str, job: str, tool: str, args: list[str]) -> None:
         state = self._state(session_id)

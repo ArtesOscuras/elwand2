@@ -1,7 +1,7 @@
 """Headless execution for the main Elwand tools.
 
 The original ``view tools`` exposes seven workflows: scanner, fuzzer,
-webrecorder, bruteforce, hashcat, dicma and the wifi operator. This service
+browser, bruteforce, hashcat, dicma and the wifi operator. This service
 runs those workflows against the active session and streams their output over
 SSE so the React UI can present real tool forms instead of console shortcuts.
 """
@@ -53,7 +53,7 @@ class ToolService:
     TOOLS = {
         "scanner",
         "fuzzer",
-        "webrecorder",
+        "browser",
         "bruteforce",
         "hashcat",
         "dicma",
@@ -349,6 +349,8 @@ class ToolService:
 
     def execute(self, session_id: str, tool: str, options: dict) -> dict:
         tool = str(tool or "").strip().lower()
+        if tool == "webrecorder":
+            tool = "browser"
         options = options if isinstance(options, dict) else {}
         if tool not in self.TOOLS:
             return {"ok": False, "lines": [_line(f"Unknown tool: {tool}", "err")]}
@@ -426,9 +428,8 @@ class ToolService:
                 options.get("wordlist") or ""
             ).strip():
                 return "Enter a wordlist name or path."
-        elif tool == "webrecorder":
-            if not str(options.get("target") or "").strip():
-                return "Enter a URL or target for the recorder."
+        elif tool == "browser":
+            pass
         elif tool == "bruteforce":
             if str(options.get("protocol") or "").lower() == "kerberos":
                 return "Kerberos bruteforce is not exposed in this tool panel yet."
@@ -473,8 +474,9 @@ class ToolService:
             return f"Scanning {options.get('target')} ({mode})..."
         if tool == "fuzzer":
             return f"Starting {options.get('mode') or 'directory'} fuzzer..."
-        if tool == "webrecorder":
-            return f"Starting webrecorder for {options.get('target')}..."
+        if tool == "browser":
+            target = str(options.get("url") or options.get("target") or "").strip()
+            return f"Opening shared browser{f' at {target}' if target else ''}..."
         if tool == "bruteforce":
             return f"Starting {options.get('protocol')} bruteforce..."
         if tool == "hashcat":
@@ -1075,63 +1077,15 @@ class ToolService:
         )
         self._publish(state, "tool_refresh", session=session_id)
 
-    def _job_webrecorder(self, state: ToolState, session_id: str, options: dict) -> None:
-        from src.tools.webrecorder import Recorder, find_browsers
+    def _job_browser(self, state: ToolState, session_id: str, options: dict) -> None:
+        from browser_bridge import run_shared_browser_session
 
         target = str(options.get("url") or options.get("target") or "").strip()
-        name = str(options.get("name") or "").strip() or target
-        scope = str(options.get("scope") or "").strip() or None
-        browser = str(options.get("browser") or "").strip()
-        browsers = find_browsers()
-        if not browsers:
-            self._emit(state, "No supported Chromium browser found.", "err")
-            return
-        if not browser or not os.path.isfile(browser):
-            browser = next(
-                (
-                    path
-                    for path, label in browsers.items()
-                    if label == "Google Chrome"
-                ),
-                None,
-            ) or sorted(browsers.keys())[0]
-        if (
-            hasattr(os, "geteuid")
-            and os.geteuid() == 0
-            and browser.startswith("/snap/")
-        ):
-            chrome = next(
-                (
-                    path
-                    for path, label in browsers.items()
-                    if label == "Google Chrome"
-                ),
-                None,
-            )
-            if chrome:
-                browser = chrome
 
-        def on_log(text, color=None):
-            self._emit_block(state, text, color)
+        def emit(text: str) -> None:
+            self._emit(state, text, "muted")
 
-        recorder = Recorder(
-            target,
-            browser,
-            on_log=on_log,
-            navigation_name=name,
-            scope=scope,
-        )
-        state.engine = recorder
-        recorder.start()
-        while recorder.is_running() and not state.stop_event.wait(0.4):
-            pass
-        if state.stop_event.is_set():
-            try:
-                recorder.stop()
-                recorder.kill_browser()
-            except Exception:
-                pass
-            self._emit(state, "Webrecorder stopped", "muted")
+        run_shared_browser_session(state, target, emit)
         self._publish(state, "tool_refresh", session=session_id)
 
     def _job_bruteforce(self, state: ToolState, session_id: str, options: dict) -> None:

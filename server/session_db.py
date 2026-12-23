@@ -58,6 +58,7 @@ _SOURCE_LABELS = {
     "webfetch": "agent",
     "fuzz": "fuzzer",
     "webrecorder": "proxy",
+    "browser": "proxy",
 }
 
 

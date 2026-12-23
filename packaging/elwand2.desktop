@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Elwand 2.0
-Comment=AI-powered security workbench (alpha)
+Comment=AI-powered security workbench (v0.1.1)
 Exec=elwand2
 Icon=elwand2
 Terminal=false

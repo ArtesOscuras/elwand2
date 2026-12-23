@@ -135,7 +135,7 @@ export const COMMANDS: CommandDef[] = [
       'scanner',
       'port-inspector',
       'fuzzer',
-      'webrecorder',
+      'browser',
       'requests',
       'nslookup',
       'ping',
@@ -456,9 +456,14 @@ function processDisplayName(name: string): string {
   if (text.includes('dicma')) return 'DICMA';
   if (text.includes('fuzz')) return 'Fuzzer';
   if (text.includes('hashcat')) return 'Hashcat';
-  if (text.includes('webrecorder') || text.includes('recorder')) return 'Webrecorder';
+  if (
+    text.includes('webrecorder') ||
+    text.includes('recorder') ||
+    text.includes('browser')
+  ) {
+    return 'Browser';
+  }
   if (text.includes('bruteforce') || text.includes('brute')) return 'Bruteforce';
-  if (text.includes('browser')) return 'Browser';
   return name;
 }
 
@@ -475,7 +480,6 @@ const PROCESS_TOKENS: Record<string, string> = {
   DICMA: 'dicma',
   Fuzzer: 'fuzzer',
   Hashcat: 'hashcat',
-  Webrecorder: 'webrecorder',
   Bruteforce: 'bruteforce',
   Browser: 'browser',
 };
@@ -981,13 +985,6 @@ function fuzzerPortItems(ctx: ConsoleContext, args: string[]): ConsoleSuggestion
   return portItems(ctx, args[1] ?? '');
 }
 
-function webrecorderPortItems(
-  ctx: ConsoleContext,
-  args: string[],
-): ConsoleSuggestion[] {
-  return portItems(ctx, args[0] ?? '');
-}
-
 function withStop(
   items: (ctx: ConsoleContext) => ConsoleSuggestion[],
 ): (ctx: ConsoleContext) => ConsoleSuggestion[] {
@@ -1176,14 +1173,7 @@ const ARG_PROVIDERS: Record<string, ArgProviderDef> = {
   'use fuzzer:3': { items: (ctx) => targetItems(ctx) },
   'use fuzzer:4': { items: (ctx) => dictionaryItems(ctx) },
   'use fuzzer:5': { items: fuzzerPortItems },
-  'use webrecorder:2': { items: (ctx) => targetItems(ctx) },
-  'use webrecorder:3': { items: webrecorderPortItems },
-  'use webrecorder:4': {
-    items: () => [
-      arg('http', 'http', 'scheme'),
-      arg('https', 'https', 'scheme'),
-    ],
-  },
+  'use browser:2': { items: (ctx) => targetItems(ctx) },
   'use nslookup:2': { items: (ctx) => targetItems(ctx) },
   'use ping:2': { items: (ctx) => targetItems(ctx) },
   'use tcpscan:2': { items: withStop((ctx) => targetItems(ctx)) },
@@ -2036,7 +2026,7 @@ export function runCommand(input: string, ctx: ConsoleContext): ConsoleResult {
         return {
           lines: [
             line(
-              'Usage: use <scanner|port-inspector|fuzzer|webrecorder|requests|nslookup|ping|tcpscan|udpscan|bannergrab|whatweb|bruteforce|hashcat|dicma|wifioperator> ...',
+              'Usage: use <scanner|port-inspector|fuzzer|browser|requests|nslookup|ping|tcpscan|udpscan|bannergrab|whatweb|bruteforce|hashcat|dicma|wifioperator> ...',
               'warn',
             ),
           ],
@@ -2048,8 +2038,9 @@ export function runCommand(input: string, ctx: ConsoleContext): ConsoleResult {
         tcpscan: { id: 'scanner', tab: 'tcp' },
         udpscan: { id: 'scanner', tab: 'udp' },
         fuzzer: { id: 'fuzzer' },
-        webrecorder: { id: 'webrecorder' },
-        recorder: { id: 'webrecorder' },
+        browser: { id: 'browser' },
+        webrecorder: { id: 'browser' },
+        recorder: { id: 'browser' },
         requests: { id: 'requests' },
         request: { id: 'requests' },
         repeater: { id: 'requests' },

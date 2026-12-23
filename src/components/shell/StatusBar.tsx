@@ -68,7 +68,7 @@ export function StatusBar({
         inspector {inspectorOpen ? 'on' : 'off'} · term {terminalOpen ? 'on' : 'off'}
       </span>
       <span className="statusbar__sep" />
-      <span className="statusbar__item">v0.1.0</span>
+      <span className="statusbar__item">v0.1.1</span>
       <span className="statusbar__sep" />
       <span className="statusbar__item">
         <span className="kbd">{MOD} K</span> commands

@@ -206,6 +206,21 @@ def _skill_keys():
     return [item["key"] for item in discover()]
 
 
+_AGENT_DEFAULT_SKILLS = {
+    "web/api-recon",
+    "web/browser",
+    "web/exposure-attack-surface",
+}
+
+
+def _default_profile_enabled(profile_id, key):
+    if profile_id == "agent":
+        return key in _AGENT_DEFAULT_SKILLS
+    if profile_id == "investigator":
+        return key == "web/browser" or key.startswith("investigation_&_osint/")
+    return False
+
+
 def _normalize_profiles(raw):
     raw = raw if isinstance(raw, dict) else {}
     raw_profiles = raw.get("profiles") if isinstance(raw.get("profiles"), dict) else {}
@@ -219,7 +234,9 @@ def _normalize_profiles(raw):
         name = str(entry.get("name") or default_name).strip() or default_name
         raw_skills = entry.get("skills") if isinstance(entry.get("skills"), dict) else None
         if raw_skills is None:
-            skills_map = {key: True for key in keys}
+            skills_map = {
+                key: _default_profile_enabled(pid, key) for key in keys
+            }
         else:
             skills_map = {key: _bool(raw_skills.get(key, False), False) for key in keys}
         profiles[pid] = {"name": name, "builtin": True, "skills": skills_map}

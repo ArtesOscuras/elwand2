@@ -10,17 +10,15 @@ import {
   saveToolResults,
   clearTool,
   stopTool,
-  toolBrowsers,
   toolInterfaces,
   toolWifiInterfaces,
-  type ToolBrowser,
   type ToolInterface,
   type ToolProgress,
 } from '../../api/tools';
 import { Button } from '../ui/primitives';
 import { ScannerForm } from './ScannerForm';
 import { FuzzerForm } from './FuzzerForm';
-import { WebrecorderForm } from './WebrecorderForm';
+import { BrowserForm } from './BrowserForm';
 import { BruteforceForm } from './BruteforceForm';
 import { HashcatForm } from './HashcatForm';
 import { DicmaForm } from './DicmaForm';
@@ -96,7 +94,6 @@ export function ToolModal({
     () => VALUE_CACHE.get(cacheKey) ?? initialValues(tool),
   );
   const [interfaces, setInterfaces] = useState<ToolInterface[]>([]);
-  const [browsers, setBrowsers] = useState<ToolBrowser[]>([]);
   const [wifiInterfaces, setWifiInterfaces] = useState<string[]>([]);
   const [lines, setLines] = useState<{ text: string; tone: TermLine['tone'] }[]>([]);
   const [running, setRunning] = useState(false);
@@ -161,25 +158,6 @@ export function ToolModal({
       setWifiInterfaces(items);
       if (items.length) {
         setValues((prev) => ({ ...prev, interface: items[0] }));
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [tool.id]);
-
-  useEffect(() => {
-    if (tool.id !== 'webrecorder') return;
-    let cancelled = false;
-    void toolBrowsers().then((items) => {
-      if (cancelled) return;
-      setBrowsers(items);
-      if (items.length) {
-        const preferred =
-          items.find((item) => item.label === 'Google Chrome') ?? items[0];
-        setValues((prev) =>
-          prev.browser ? prev : { ...prev, browser: preferred.path },
-        );
       }
     });
     return () => {
@@ -472,7 +450,7 @@ export function ToolModal({
           <div className={`tool-form ${
             tool.id === 'scanner' ||
             tool.id === 'fuzzer' ||
-            tool.id === 'webrecorder' ||
+            tool.id === 'browser' ||
             tool.id === 'bruteforce' ||
             tool.id === 'hashcat' ||
             tool.id === 'dicma' ||
@@ -500,12 +478,11 @@ export function ToolModal({
                 running={running}
               />
             ) : null}
-            {tool.id === 'webrecorder' ? (
-              <WebrecorderForm
+            {tool.id === 'browser' ? (
+              <BrowserForm
                 values={values}
                 setValue={setValue}
                 entities={entities}
-                browsers={browsers}
                 running={running}
               />
             ) : null}
@@ -547,7 +524,7 @@ export function ToolModal({
             ) : null}
             {tool.id !== 'scanner' &&
             tool.id !== 'fuzzer' &&
-            tool.id !== 'webrecorder' &&
+            tool.id !== 'browser' &&
             tool.id !== 'bruteforce' &&
             tool.id !== 'hashcat' &&
             tool.id !== 'dicma' &&

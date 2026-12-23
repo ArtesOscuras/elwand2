@@ -275,9 +275,9 @@ export const USER_TOOLS: UserTool[] = [
     fields: [],
   },
   {
-    id: 'webrecorder',
-    name: 'Webrecorder',
-    description: 'Record browser navigations for analysis.',
+    id: 'browser',
+    name: 'Browser',
+    description: 'Shared browser session for you and the Agent.',
     icon: Globe,
     supportsStop: true,
     fields: [
@@ -292,30 +292,6 @@ export const USER_TOOLS: UserTool[] = [
         label: 'URL',
         type: 'text',
         placeholder: 'https://target/',
-      },
-      {
-        key: 'name',
-        label: 'Navigation name',
-        type: 'text',
-        placeholder: 'optional folder name',
-      },
-      {
-        key: 'browser',
-        label: 'Browser',
-        type: 'select',
-        options: [],
-      },
-      {
-        key: 'scope_enabled',
-        label: 'Only capture matching domain',
-        type: 'checkbox',
-        defaultValue: false,
-      },
-      {
-        key: 'scope',
-        label: 'Scope domain',
-        type: 'text',
-        placeholder: 'example.com',
       },
     ],
   },

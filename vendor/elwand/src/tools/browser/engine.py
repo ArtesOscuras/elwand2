@@ -249,15 +249,34 @@ class BrowserEngine:
         self._dialog_note = ""
         self._dialog_lock = threading.Lock()
         self._activity = None
+        self._activity_listeners = []
 
     def _emit(self, action, detail="", url=None):
+        callbacks = []
         callback = getattr(self, "_activity", None)
-        if not callback:
+        if callback is not None:
+            callbacks.append(callback)
+        with self._lock:
+            callbacks.extend(list(self._activity_listeners))
+        for callback in callbacks:
+            try:
+                callback(action, detail, url)
+            except Exception:
+                pass
+
+    def add_activity_listener(self, callback):
+        if callback is None:
             return
-        try:
-            callback(action, detail, url)
-        except Exception:
-            pass
+        with self._lock:
+            if callback not in self._activity_listeners:
+                self._activity_listeners.append(callback)
+
+    def remove_activity_listener(self, callback):
+        with self._lock:
+            try:
+                self._activity_listeners.remove(callback)
+            except ValueError:
+                pass
 
     # ─── lifecycle ───────────────────────────────────────────
 
@@ -575,6 +594,41 @@ class BrowserEngine:
         from src.services.browser_proxy import chrome_proxy_args
         return tuple(chrome_proxy_args())
 
+    @staticmethod
+    def _prepare_profile_preferences(profile):
+        """Disable Chromium's password-manager prompts in the tool profile."""
+        default_dir = os.path.join(str(profile), "Default")
+        os.makedirs(default_dir, exist_ok=True)
+        prefs_path = os.path.join(default_dir, "Preferences")
+        prefs = {}
+        try:
+            with open(prefs_path, "r", encoding="utf-8") as handle:
+                loaded = json.load(handle)
+            if isinstance(loaded, dict):
+                prefs = loaded
+        except (OSError, ValueError):
+            prefs = {}
+        prefs["credentials_enable_service"] = False
+        prefs["credentials_enable_autosignin"] = False
+        profile_prefs = prefs.setdefault("profile", {})
+        if isinstance(profile_prefs, dict):
+            profile_prefs["password_manager_enabled"] = False
+            profile_prefs["password_manager_leak_detection"] = False
+        autofill = prefs.setdefault("autofill", {})
+        if isinstance(autofill, dict):
+            autofill["profile_enabled"] = False
+            autofill["credit_card_enabled"] = False
+        tmp_path = prefs_path + ".tmp"
+        try:
+            with open(tmp_path, "w", encoding="utf-8") as handle:
+                json.dump(prefs, handle, separators=(",", ":"))
+            os.replace(tmp_path, prefs_path)
+        except OSError:
+            try:
+                os.remove(tmp_path)
+            except OSError:
+                pass
+
     def _launch(self):
         from src.elwand_paths import browser_profile_dir
         from src import process_registry
@@ -582,6 +636,7 @@ class BrowserEngine:
         self._kill_port()
         profile = str(browser_profile_dir())
         clear_stale_profile_locks(profile)
+        self._prepare_profile_preferences(profile)
         proxy_args = list(self._current_proxy_args())
         args = [
             self._browser_path(),
@@ -592,12 +647,17 @@ class BrowserEngine:
             "--no-first-run", "--no-default-browser-check",
             "--disable-session-crashed-bubble",
             "--disable-restore-session-state",
-            "--disable-features=WelcomePage,ChromeWhatsNewUI",
+            "--disable-save-password-bubble",
+            "--disable-features=WelcomePage,ChromeWhatsNewUI,PasswordManagerOnboarding,PasswordManagerEnableAccountStore,PasswordManagerRedesign,PasswordLeakDetection,PasswordManagerLeakDetection",
         ]
         if self._headless:
             args.append("--headless=new")
-        if hasattr(os, "geteuid") and os.geteuid() == 0:
+        if os.environ.get("ELWAND_BROWSER_NO_SANDBOX") == "1" or (
+            hasattr(os, "geteuid") and os.geteuid() == 0
+        ):
             args.append("--no-sandbox")
+        if os.path.exists("/.dockerenv"):
+            args.append("--disable-dev-shm-usage")
         args.extend(proxy_args)
         stderr_file = tempfile.TemporaryFile(mode="w+b")
         try:

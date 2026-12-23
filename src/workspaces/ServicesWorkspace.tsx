@@ -51,9 +51,14 @@ function processDisplayName(name: string): string {
   if (text.includes('dicma')) return 'DICMA';
   if (text.includes('fuzz')) return 'Fuzzer';
   if (text.includes('hashcat')) return 'Hashcat';
-  if (text.includes('webrecorder') || text.includes('recorder')) return 'Webrecorder';
+  if (
+    text.includes('webrecorder') ||
+    text.includes('recorder') ||
+    text.includes('browser')
+  ) {
+    return 'Browser';
+  }
   if (text.includes('bruteforce') || text.includes('brute')) return 'Bruteforce';
-  if (text.includes('browser')) return 'Browser';
   return name;
 }
 

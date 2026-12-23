@@ -6,7 +6,7 @@ set -euo pipefail
 
 ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 APP_DIR=${1:-"$ROOT_DIR/dist-linux/elwand2"}
-VERSION_DEB=${VERSION_DEB:-0.1.0~alpha.1}
+VERSION_DEB=${VERSION_DEB:-0.1.1}
 OUT_DIR=${OUT_DIR:-"$ROOT_DIR/dist-linux"}
 ROOT=${DEB_ROOT:-"$ROOT_DIR/.deb-build/root"}
 ALLOC=$(du -sk "$APP_DIR" | awk '{print $1}')
@@ -40,12 +40,12 @@ Installed-Size: ${ALLOC}
 Depends: libc6 (>= 2.35), libstdc++6, libgcc-s1
 Suggests: chromium | google-chrome-stable | microsoft-edge-stable | brave-browser | vivaldi-stable | opera-stable
 Homepage: https://github.com/ArtesOscuras/elwand2
-Description: Elwand 2.0 - AI-powered security workbench (alpha)
+Description: Elwand 2.0 - AI-powered security workbench
  Elwand 2.0 is a local-first security workbench with an AI agent,
  inventory, browser tooling, and a recorded traffic proxy.
  .
- This is an early Linux alpha build. A Chromium-based browser
- (Chrome, Chromium, Edge, Brave, Vivaldi, Opera, etc.) is required.
+ This Linux build requires a Chromium-based browser
+ (Chrome, Chromium, Edge, Brave, Vivaldi, Opera, etc.).
 EOF
 
 (
