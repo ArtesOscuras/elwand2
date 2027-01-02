@@ -1,7 +1,6 @@
 import {
   Bot,
   Boxes,
-  Command,
   FileText,
   FolderTree,
   GraduationCap,
@@ -39,14 +38,12 @@ const WORKSPACES: {
 export function Rail({
   workspace,
   onChange,
-  onPalette,
   onToggleInspector,
   onToggleTerminal,
   onOpenSettings,
 }: {
   workspace: WorkspaceId;
   onChange: (workspace: WorkspaceId) => void;
-  onPalette: () => void;
   onToggleInspector: () => void;
   onToggleTerminal: () => void;
   onOpenSettings: () => void;
@@ -92,10 +89,6 @@ export function Rail({
       >
         <PanelRight size={17} strokeWidth={1.6} />
         <span className="rail__tip">Inspector</span>
-      </button>
-      <button type="button" className="rail__btn" onClick={onPalette} aria-label="Command palette">
-        <Command size={17} strokeWidth={1.6} />
-        <span className="rail__tip">Commands · Ctrl K</span>
       </button>
       <button
         type="button"

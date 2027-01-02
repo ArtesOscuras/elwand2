@@ -43,7 +43,6 @@ import { Rail } from './components/shell/Rail';
 import { Inspector } from './components/shell/Inspector';
 import { ConsolePanel } from './components/shell/ConsolePanel';
 import { StatusBar } from './components/shell/StatusBar';
-import { CommandPalette, type CommandItem } from './components/shell/CommandPalette';
 import { AgentWorkspace } from './workspaces/AgentWorkspace';
 import { InventoryWorkspace } from './workspaces/InventoryWorkspace';
 import { GraphWorkspace } from './workspaces/GraphWorkspace';
@@ -74,7 +73,6 @@ import {
   SettingsDialog,
   type SettingsTabId,
 } from './components/settings/SettingsDialog';
-import { APP_BRAND, APP_VERSION } from './appMeta';
 
 const WORKSPACE_IDS: WorkspaceId[] = [
   'sessions',
@@ -295,7 +293,6 @@ export default function App() {
   );
   const [agentGraphOpen, setAgentGraphOpen] = useState(true);
   const [agentEndpointFocus, setAgentEndpointFocus] = useState(true);
-  const [paletteOpen, setPaletteOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<SettingsTabId>('models');
   const [showTombstones, setShowTombstones] = useState(false);
@@ -689,15 +686,6 @@ export default function App() {
         document.getElementById('elwand-console-input')?.focus();
         return;
       }
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault();
-        setPaletteOpen(true);
-        return;
-      }
-      if (event.key === 'Escape' && paletteOpen) {
-        setPaletteOpen(false);
-        return;
-      }
       const mod = event.metaKey || event.ctrlKey;
       if (mod && (event.key === '=' || event.key === '+')) {
         event.preventDefault();
@@ -744,7 +732,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [paletteOpen]);
+  }, []);
 
   const openGraph = (id: string) => {
     setWorkspace('graph');
@@ -1253,92 +1241,6 @@ export default function App() {
     setSettingsOpen(true);
   };
 
-  const commands = useMemo<CommandItem[]>(() => {
-    const navigate = (id: WorkspaceId, hint: string): CommandItem => ({
-      id: `go-${id}`,
-      label: `Go to ${id.charAt(0).toUpperCase() + id.slice(1)}`,
-      hint,
-      group: 'Navigate',
-      run: () => setWorkspace(id),
-    });
-    return [
-      navigate('sessions', '0'),
-      navigate('agent', '1'),
-      navigate('skills', '2'),
-      navigate('graph', '3'),
-      navigate('inventory', '4'),
-      navigate('files', '5'),
-      navigate('reports', ''),
-      navigate('shells', '6'),
-      navigate('tools', '7'),
-      navigate('wifi', '8'),
-      navigate('traffic', ''),
-      {
-        id: 'open-settings',
-        label: 'Open settings',
-        hint: 'Models · Prompts · Safety',
-        group: 'View',
-        run: () => openSettingsTab('models'),
-      },
-      {
-        id: 'open-about',
-        label: `About ${APP_BRAND} ${APP_VERSION}`,
-        hint: `Elwand ${APP_VERSION}`,
-        group: 'View',
-        run: () => openSettingsTab('about'),
-      },
-      {
-        id: 'toggle-terminal',
-        label: 'Toggle terminal panel',
-        hint: 'Ctrl+`',
-        group: 'View',
-        run: () => setTerminalOpen((value) => !value),
-      },
-      {
-        id: 'toggle-inspector',
-        label: 'Toggle inspector panel',
-        hint: 'Ctrl+I',
-        group: 'View',
-        run: () => setInspectorOpen((value) => !value),
-      },
-      {
-        id: 'text-increase',
-        label: 'Increase text size',
-        hint: 'Ctrl+=',
-        group: 'View',
-        run: () => setTextScale((value) => clampTextScale(value + TEXT_SCALE_STEP)),
-      },
-      {
-        id: 'text-decrease',
-        label: 'Decrease text size',
-        hint: 'Ctrl+-',
-        group: 'View',
-        run: () => setTextScale((value) => clampTextScale(value - TEXT_SCALE_STEP)),
-      },
-      {
-        id: 'text-reset',
-        label: 'Reset text size (100%)',
-        hint: 'Ctrl+0',
-        group: 'View',
-        run: () => setTextScale(1),
-      },
-      {
-        id: 'scheme-toggle',
-        label: scheme === 'dark' ? 'Switch to day mode' : 'Switch to night mode',
-        hint: scheme === 'dark' ? 'Light' : 'Dark',
-        group: 'Appearance',
-        run: () => setScheme((value) => (value === 'dark' ? 'light' : 'dark')),
-      },
-      {
-        id: 'focus-graph',
-        label: 'Focus selected entity in graph',
-        hint: selectedEntity?.name,
-        group: 'Selection',
-        run: () => openGraph(selectedId ?? bundle.entities[0]?.id ?? ''),
-      },
-    ];
-  }, [selectedEntity, selectedId, bundle.entities, scheme]);
-
   if (!bundleReady) {
     return (
       <div className="auth-page">
@@ -1413,7 +1315,6 @@ export default function App() {
         <Rail
           workspace={workspace}
           onChange={setWorkspace}
-          onPalette={() => setPaletteOpen(true)}
           onToggleInspector={() => setInspectorOpen((value) => !value)}
           onToggleTerminal={() => setTerminalOpen((value) => !value)}
           onOpenSettings={() => openSettingsTab('models')}
@@ -1954,12 +1855,6 @@ export default function App() {
           onClose={() => setSettingsOpen(false)}
         />
       ) : null}
-
-      <CommandPalette
-        open={paletteOpen}
-        onClose={() => setPaletteOpen(false)}
-        commands={commands}
-      />
     </div>
   );
 }
