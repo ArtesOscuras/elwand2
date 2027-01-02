@@ -366,21 +366,6 @@ class SessionData:
         contents["meta.json"] = meta_content
         missing.discard("meta.json")
 
-        summary = {
-            "mode": self.raw.get("mode"),
-            "updated": self.raw.get("updated"),
-            "messages": len(self.messages),
-            "tool_calls": sum(len(m.get("tool_calls") or []) for m in self.messages),
-            "console_segments": len(self.console_segments),
-            "total_api_tokens": self.raw.get("total_api_tokens"),
-            "note": (
-                "The full session.json is larger; this is a summary preview. "
-                "Use Download to save the summary in the prototype."
-            ),
-        }
-        contents["session.json"] = json.dumps(summary, indent=2, ensure_ascii=False)
-        missing.discard("session.json")
-
         updated = str(self.raw.get("updated") or self.meta.get("updated") or "")
         updated_label = updated[11:16] if len(updated) >= 16 else "—"
         session_created = (
@@ -393,20 +378,16 @@ class SessionData:
             encoded = content.encode("utf-8")
             real_bytes = size_overrides.get(path, len(encoded))
             size = "—" if is_missing else human_size(real_bytes)
-            if path == "session.json" and not is_missing:
-                size = human_size(self._session_bytes)
             if path == "meta.json" and not is_missing:
                 size = human_size(len(encoded))
             lines = 0 if is_missing else max(1, content.count("\n") + 1)
-            if path == "session.json":
-                lines = len(self.messages)
             if is_missing:
                 generated_by = "session reference"
             elif path in working_paths:
                 generated_by = "workingdirectory"
             elif path == "reports/progress.md":
                 generated_by = "agent · progress_append"
-            elif path in ("session.json", "meta.json"):
+            elif path == "meta.json":
                 generated_by = "session store"
             elif path.startswith(("dictionaries/", "rules/")):
                 generated_by = "stock"
