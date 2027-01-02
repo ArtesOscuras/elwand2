@@ -114,6 +114,7 @@ export type FileKind =
 export interface WorkspaceFile {
   path: string;
   absolutePath?: string;
+  rawUrl?: string;
   name: string;
   kind: FileKind;
   size: string;

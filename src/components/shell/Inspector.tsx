@@ -37,6 +37,13 @@ import { Button, SectionLabel, StatusDot, Tag } from '../ui/primitives';
 import { httpStatusTone } from '../../lib/httpStatus';
 
 function downloadFile(file: WorkspaceFile) {
+  if (file.rawUrl) {
+    const anchor = document.createElement('a');
+    anchor.href = file.rawUrl;
+    anchor.download = file.name;
+    anchor.click();
+    return;
+  }
   const blob = new Blob([file.content], { type: 'text/plain;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');

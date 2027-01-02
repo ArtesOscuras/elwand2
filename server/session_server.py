@@ -611,6 +611,57 @@ class Handler(BaseHTTPRequestHandler):
             limit = self._int(query, "limit", 200, 1, 1000)
             self._search_file(active, wanted, needle, limit)
             return
+        if path == "/api/file-raw":
+            active = session_id or self.store.active_id()
+            if not active:
+                self._error(404, "No active session.")
+                return
+            wanted = str((query.get("path") or [""])[0] or "")
+            session_data = self.store.data(active)
+            entry = next(
+                (
+                    item
+                    for item in session_data.files
+                    if item.get("path") == wanted and not item.get("missing")
+                ),
+                None,
+            )
+            absolute = str((entry or {}).get("absolutePath") or "")
+            if not entry or not absolute:
+                self._error(404, "File not found.")
+                return
+            session_dir = self.store.session_dir(active).resolve()
+            try:
+                file_path = Path(absolute).resolve()
+            except OSError:
+                self._error(404, "File not found.")
+                return
+            if file_path != session_dir and session_dir not in file_path.parents:
+                self._error(403, "Invalid file path.")
+                return
+            if not file_path.is_file():
+                self._error(404, "File not found.")
+                return
+            body = file_path.read_bytes()
+            content_type = (
+                mimetypes.guess_type(str(file_path))[0]
+                or "application/octet-stream"
+            )
+            self.send_response(200)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header(
+                "Content-Disposition",
+                f"attachment; filename*=UTF-8''{quote(file_path.name)}",
+            )
+            self.send_header("Cache-Control", "no-store")
+            self._cors()
+            self.end_headers()
+            try:
+                self.wfile.write(body)
+            except (BrokenPipeError, ConnectionResetError, OSError):
+                pass
+            return
         if path == "/api/file":
             wanted = (query.get("path") or [""])[0]
             for item in data.files:

@@ -16,6 +16,7 @@ import zipfile
 from datetime import datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 try:
     from elwand_source import SOURCE  # noqa: F401
@@ -150,6 +151,7 @@ class SessionData:
         self.raw: dict[str, Any] = {}
         self.meta: dict[str, Any] = {}
         self.working_files: dict[str, bytes] = {}
+        self.working_file_disk: dict[str, Path] = {}
         self.messages: list[dict[str, Any]] = []
         self.console_segments: list[Any] = []
         self.files: list[dict[str, Any]] = []
@@ -194,6 +196,7 @@ class SessionData:
                             rel = "navigations/" + rel[9:]
                         try:
                             self.working_files[rel] = file.read_bytes()
+                            self.working_file_disk[rel] = file
                         except OSError:
                             continue
             # Legacy/installed layout keeps artifacts at the session root.
@@ -216,7 +219,9 @@ class SessionData:
                         continue
                     rel = f"{target}/{file.relative_to(base).as_posix()}"
                     try:
-                        self.working_files.setdefault(rel, file.read_bytes())
+                        if rel not in self.working_files:
+                            self.working_files[rel] = file.read_bytes()
+                            self.working_file_disk[rel] = file
                     except OSError:
                         continue
         else:
@@ -259,113 +264,12 @@ class SessionData:
                 yield index, call, function.get("name"), function.get("arguments") or ""
 
     def _build_files(self) -> None:
-        contents: dict[str, str] = {}
-        missing: set[str] = set()
-        progress: list[str] = []
-        writes = 0
-        edits_ok = 0
-        edits_failed = 0
+        """List real files from the session working directory.
 
-        for index, call, name, raw in self._iter_tool_calls():
-            args = json_args(raw)
-            if name == "write":
-                path = args.get("filePath")
-                content = args.get("content")
-                if path and content is not None:
-                    contents[path] = content
-                    writes += 1
-            elif name == "edit":
-                path = args.get("filePath")
-                old = args.get("oldString") or ""
-                new = args.get("newString") or ""
-                if path and old and path in contents:
-                    if old in contents[path]:
-                        contents[path] = contents[path].replace(old, new, 1)
-                        edits_ok += 1
-                    else:
-                        edits_failed += 1
-            elif name == "progress_append":
-                text = args.get("text")
-                if text:
-                    progress.append(str(text))
-
-        contents.pop("reports/technologies.md.section.md", None)
-        if progress:
-            contents["reports/progress.md"] = (
-                "# Progress\n\n"
-                + "\n".join(f"- {item}" for item in progress)
-                + "\n"
-            )
-
-        referenced: set[str] = set()
-        for index, call, name, raw in self._iter_tool_calls():
-            args = json_args(raw)
-            if name in ("write", "edit", "read") and args.get("filePath"):
-                referenced.add(str(args["filePath"]))
-            if name == "bash":
-                command = str(args.get("command") or "")
-                for match in re.findall(
-                    r"(?:^|[\s'\"=])((?:reports|pocs|apk|cache|dictionaries|rules|navigations)/[A-Za-z0-9_.\-/]+)",
-                    command,
-                ):
-                    referenced.add(match.rstrip("/"))
-
-        # Dictionaries / rules from the last check_inventory result.
-        dictionaries, rules = self._inventory_names()
-        for name in dictionaries:
-            referenced.add(f"dictionaries/{name}")
-        for name in rules:
-            referenced.add(f"rules/{name}")
-
-        ignored_dirs = {
-            "reports",
-            "pocs",
-            "apk",
-            "apk/audit",
-            "apk/audit/base",
-            "cache",
-            "cache/fuzz",
-            "dictionaries",
-            "rules",
-            "navigations",
-        }
-        for path in sorted(referenced):
-            if not path or path.endswith("/"):
-                continue
-            if path in ignored_dirs:
-                continue
-            if path in contents:
-                continue
-            if path.endswith(".section.md"):
-                continue
-            missing.add(path)
-            contents[path] = (
-                "This file is referenced by the session but its content is not "
-                "embedded in session.json.\n\n"
-                "Re-export the session with the `workingdirectory/` folder and this "
-                "viewer will show the real bytes.\n\n"
-                f"Path: {path}\n"
-            )
-
-        size_overrides: dict[str, int] = {}
-        working_paths: set[str] = set()
-        for path, data in self.working_files.items():
-            size_overrides[path] = len(data)
-            working_paths.add(path)
-            if file_kind(path) == "binary" or len(data) > 2_000_000:
-                contents[path] = (
-                    f"File loaded from workingdirectory: {human_size(len(data))}.\n\n"
-                    "The prototype keeps large and binary files out of the JSON "
-                    "payload. Use Download / the real file on disk for the bytes.\n"
-                )
-            else:
-                contents[path] = data.decode("utf-8", errors="replace")
-            missing.discard(path)
-
-        meta_content = json.dumps(self.meta, indent=2, ensure_ascii=False) if self.meta else "{}"
-        contents["meta.json"] = meta_content
-        missing.discard("meta.json")
-
+        The viewer no longer reconstructs virtual files from transcript tool
+        calls or session metadata. Only files that actually exist on disk (or
+        inside the imported workingdirectory/) are listed.
+        """
         updated = str(self.raw.get("updated") or self.meta.get("updated") or "")
         updated_label = updated[11:16] if len(updated) >= 16 else "—"
         session_created = (
@@ -373,68 +277,75 @@ class SessionData:
         )
 
         files: list[dict[str, Any]] = []
-        for path, content in contents.items():
-            is_missing = path in missing
-            encoded = content.encode("utf-8")
-            real_bytes = size_overrides.get(path, len(encoded))
-            size = "—" if is_missing else human_size(real_bytes)
-            if path == "meta.json" and not is_missing:
-                size = human_size(len(encoded))
-            lines = 0 if is_missing else max(1, content.count("\n") + 1)
-            if is_missing:
-                generated_by = "session reference"
-            elif path in working_paths:
-                generated_by = "workingdirectory"
-            elif path == "reports/progress.md":
-                generated_by = "agent · progress_append"
-            elif path == "meta.json":
-                generated_by = "session store"
-            elif path.startswith(("dictionaries/", "rules/")):
-                generated_by = "stock"
+        for path in sorted(self.working_files):
+            data = self.working_files[path]
+            size_bytes = len(data)
+            kind = file_kind(path)
+            binary = kind == "binary"
+            if binary:
+                content = ""
+                line_count = 0
             else:
-                generated_by = "agent · write/edit"
+                # Keep text previews bounded while downloading full bytes from
+                # the real file on disk through /api/file-raw.
+                if size_bytes > 200_000:
+                    text = data[:200_000].decode("utf-8", errors="replace")
+                    line_count = data.count(b"\n") + (
+                        1 if data and not data.endswith(b"\n") else 0
+                    )
+                else:
+                    text = data.decode("utf-8", errors="replace")
+                    line_count = (
+                        max(1, text.count("\n") + 1) if text else 0
+                    )
+                content = text
+
+            disk_path = self.working_file_disk.get(path)
+            absolute_path = str(disk_path.resolve()) if disk_path else ""
             created = session_created
-            absolute_path = ""
-            if self.path.is_dir():
-                disk_path = self.path / "workingdirectory" / path
-                if not disk_path.is_file():
-                    disk_path = self.path / path
-                if disk_path.is_file():
-                    absolute_path = str(disk_path.resolve())
-                    try:
-                        stat = disk_path.stat()
-                        stamp = getattr(stat, "st_birthtime", stat.st_mtime)
-                        created = datetime.fromtimestamp(stamp).strftime(
-                            "%Y-%m-%d %H:%M:%S"
-                        )
-                    except OSError:
-                        pass
+            if disk_path is not None:
+                try:
+                    stat = disk_path.stat()
+                    stamp = getattr(stat, "st_birthtime", stat.st_mtime)
+                    created = datetime.fromtimestamp(stamp).strftime(
+                        "%Y-%m-%d %H:%M:%S"
+                    )
+                except OSError:
+                    pass
+            raw_url = ""
+            if absolute_path and self.path.is_dir():
+                raw_url = (
+                    "/api/file-raw?session="
+                    + quote(self.path.name, safe="")
+                    + "&path="
+                    + quote(path, safe="")
+                )
             files.append(
                 {
                     "path": path,
                     "absolutePath": absolute_path,
+                    "rawUrl": raw_url,
                     "name": path.rsplit("/", 1)[-1],
-                    "kind": file_kind(path),
-                    "size": size,
-                    "bytes": real_bytes,
-                    "lines": lines,
+                    "kind": kind,
+                    "size": human_size(size_bytes),
+                    "bytes": size_bytes,
+                    "lines": line_count,
                     "updated": updated_label,
                     "created": created,
-                    "generatedBy": generated_by,
+                    "generatedBy": "workingdirectory",
                     "tags": file_tags(path),
                     "content": content,
-                    "missing": is_missing,
+                    "missing": False,
                 }
             )
 
-        files.sort(key=lambda item: item["path"])
         self.files = files
         self.file_reconstruction = {
-            "writes": writes,
-            "editsApplied": edits_ok,
-            "editsFailed": edits_failed,
-            "reconstructed": sum(1 for file in files if not file["missing"]),
-            "missing": sum(1 for file in files if file["missing"]),
+            "writes": 0,
+            "editsApplied": 0,
+            "editsFailed": 0,
+            "reconstructed": 0,
+            "missing": 0,
         }
 
     def _inventory_names(self) -> tuple[list[str], list[str]]:

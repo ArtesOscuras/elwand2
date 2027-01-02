@@ -135,26 +135,12 @@ function CodeView({ file }: { file: WorkspaceFile }) {
 }
 
 function BinaryView({ file }: { file: WorkspaceFile }) {
-  const rows = Array.from({ length: 28 }, (_, row) => {
-    const offset = (row * 16).toString(16).padStart(8, '0');
-    const bytes = Array.from({ length: 16 }, (_, col) => {
-      const value = (row * 37 + col * 13 + 11) % 256;
-      return value.toString(16).padStart(2, '0');
-    });
-    const ascii = Array.from({ length: 16 }, (_, col) => {
-      const value = (row * 37 + col * 13 + 11) % 256;
-      return value >= 32 && value <= 126 ? String.fromCharCode(value) : '.';
-    }).join('');
-    return `${offset}  ${bytes.slice(0, 8).join(' ')}  ${bytes
-      .slice(8)
-      .join(' ')}  |${ascii}|`;
-  });
   return (
     <div className="binary-view">
       <div className="binary-view__meta">
         {file.name} · {file.size} · binary content not rendered
       </div>
-      <pre>{rows.join('\n')}</pre>
+      <pre>Use Download to save the real file.</pre>
     </div>
   );
 }
@@ -166,6 +152,13 @@ function FilePreview({ file }: { file: WorkspaceFile }) {
   const truncated = file.lines > previewLines;
 
   const download = () => {
+    if (file.rawUrl) {
+      const anchor = document.createElement('a');
+      anchor.href = file.rawUrl;
+      anchor.download = file.name;
+      anchor.click();
+      return;
+    }
     const blob = new Blob([file.content], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
